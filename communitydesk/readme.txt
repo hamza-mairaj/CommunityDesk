@@ -4,7 +4,7 @@ Tags: helpdesk, help desk, support ticket, customer support, ticket system
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.2.0
+Stable tag: 1.2.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -28,7 +28,7 @@ CommunityDesk is completely free. There is no pro version, no paid add-on and no
 * Auto assign. New tickets are shared in turn between the members you choose.
 * Personal reply signatures for every team member.
 * Live updates. The admin shows new tickets and replies as they arrive, and open ticket pages show new answers to customers.
-* AI agents over MCP. Each team member can connect their own AI agent, such as Claude Code or Cursor, with their own permissions. Admins see and revoke connections on the Team screen, and messages written by AI agents are labeled.
+* AI agents over MCP. Each team member can connect their own AI agent, such as Claude Code or Cursor, limited to working on tickets. Admins see and revoke connections on the Team screen, and messages written by AI agents are labeled.
 * Customer attachment settings for allowed file types, files per message and size.
 * White label. Your logo, product name, accent color, admin menu label and icon, email footer and plugin name.
 * Built in Docs and Shortcodes screens.
@@ -75,6 +75,9 @@ Yes. Click your name at the top right of the help desk and choose AI agent conne
 
 == Changelog ==
 
+= 1.2.1 =
+* AI agents are limited to ticket work. They can no longer manage members, teams, settings, email templates or custom fields.
+
 = 1.2.0 =
 * MCP server so each member can connect their own AI agent, with connections shown and revoked on the Team screen.
 * Messages written by AI agents are labeled in the admin.
@@ -86,7 +89,6 @@ Yes. Click your name at the top right of the help desk and choose AI agent conne
 * The support page no longer shows a log out link.
 * Team screen redesign with clear role descriptions.
 * Mobile friendly admin and clear tooltips on icons.
-* Security: AI agents cannot manage connections through any letter case of the route.
 * Attachments are deleted with their ticket, and uninstall removes the uploads folder when you choose to delete all data.
 * Fix: uploaded files no longer get a double extension.
 

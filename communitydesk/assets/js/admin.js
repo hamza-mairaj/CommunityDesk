@@ -1296,7 +1296,7 @@
 	async function mcpModal() {
 		const info = await api( '/me/mcp' );
 		let token = null;
-		const intro = `<p class="cdesk-muted">${ esc( __( 'Connect your own AI agent, such as Claude Code or Cursor, over MCP. It works as you and can do everything you can do in the help desk.', 'communitydesk' ) ) }</p>`;
+		const intro = `<p class="cdesk-muted">${ esc( __( 'Connect your own AI agent, such as Claude Code or Cursor, over MCP. It works on tickets as you: it can read, reply to, update, create and merge them. It cannot manage members, teams or settings.', 'communitydesk' ) ) }</p>`;
 		const body = () => {
 			if ( token ) {
 				const claude = `claude mcp add --transport http communitydesk ${ info.url } --header "Authorization: Bearer ${ token }"`;
@@ -1714,7 +1714,7 @@
 				__( 'Admins control customer attachments in Settings, under Customer attachments: turn them off, choose the allowed file types, and set the number of files and the size limit.', 'communitydesk' ),
 			] },
 			{ id: 'ai', title: __( 'Connecting your AI agent', 'communitydesk' ), body: [
-				__( 'You can connect your own AI agent, such as Claude Code or Cursor, through MCP. It works as you and can do everything you can do here.', 'communitydesk' ),
+				__( 'You can connect your own AI agent, such as Claude Code or Cursor, through MCP. It works on tickets as you: it can read, reply to, update, create and merge them. It cannot manage members, teams or settings.', 'communitydesk' ),
 				[
 					__( 'Click your name at the top right and choose AI agent connection.', 'communitydesk' ),
 					__( 'Create a connection and copy the token. It is shown only once.', 'communitydesk' ),

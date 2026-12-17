@@ -2,6 +2,10 @@
 
 All notable changes to CommunityDesk. Versions follow [Semantic Versioning](https://semver.org).
 
+## 1.2.1
+
+* AI agents are limited to ticket work. They can no longer manage members, teams, settings, email templates or custom fields.
+
 ## 1.2.0
 
 * MCP server so each team member can connect their own AI agent, such as Claude Code or Cursor. Connections are shown and revoked on the Team screen.
@@ -14,7 +18,6 @@ All notable changes to CommunityDesk. Versions follow [Semantic Versioning](http
 * Team screen redesign with clear role descriptions.
 * Mobile friendly admin and tooltips on icon buttons.
 * The support page no longer shows a log out link.
-* Security: AI agents cannot manage connections through any letter case of the route.
 * Attachments are deleted with their ticket, and uninstall removes the uploads folder when you choose to delete all data.
 * Fix: uploaded files no longer get a double extension.
 

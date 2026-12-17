@@ -532,11 +532,9 @@ class Mcp {
 			),
 			array(
 				'name'        => 'api_request',
-				'description' => 'Call any CommunityDesk API route as yourself, for anything the other tools do not cover. '
-					. 'Routes: GET /counts, POST /tickets/bulk {ids, action: status|folder|agent|priority|delete, value}, DELETE /tickets/{id} (trash or spam only), POST /views {views}. '
-					. 'Help desk admins also have: GET /emails, POST /emails/{key} {enabled, subject, body}, POST /settings {settings}, POST /teams {teams}, POST /members {email, name, role, teams, auto_assign}, '
-					. 'POST /members/{id} {role, teams, auto_assign}, DELETE /members/{id}, POST /canned {canned}, POST /custom-fields {fields}. '
-					. 'Lists you send replace the stored list, so read the current one with get_help_desk_info first.',
+				'description' => 'Ticket routes the other tools do not cover: GET /counts, GET /activity, '
+					. 'POST /tickets/bulk {ids, action: status|folder|agent|priority|delete, value} and DELETE /tickets/{id} (trash or spam only). '
+					. 'Managing members, teams, settings, email templates or custom fields is not available to AI agents.',
 				'inputSchema' => array(
 					'type'       => 'object',
 					'properties' => array(
@@ -556,10 +554,11 @@ class Mcp {
 					'required'   => array( 'method', 'path' ),
 				),
 				'handler'     => function ( $args ) {
+					// AI agents work on tickets only. Everything else, such as members, teams, settings
+					// and connections, is managed by people in the help desk. Routes match in any letter
+					// case, so the allowlist is anchored and case insensitive.
 					$path = '/' . ltrim( (string) ( $args['path'] ?? '' ), '/' );
-					// Connections are managed by people in the help desk, not by agents themselves.
-					// Routes match in any letter case, so refuse any path with an mcp segment at all.
-					if ( preg_match( '#(^|/)mcp(/|$|\?)#i', preg_replace( '#/+#', '/', $path ) ) ) {
+					if ( ! preg_match( '#^/(counts|activity|tickets|tickets/bulk|tickets/\d+)$#i', $path ) ) {
 						return new \WP_Error( 'cdesk_mcp_path', 'This route is not available to AI agents.' );
 					}
 					return $this->api( strtoupper( (string) ( $args['method'] ?? 'GET' ) ), $path, (array) ( $args['body'] ?? array() ) );

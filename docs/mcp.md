@@ -1,6 +1,6 @@
 # MCP server for AI agents
 
-Every help desk member can connect their own AI agent, such as Claude Code, Cursor or any client that speaks the [Model Context Protocol](https://modelcontextprotocol.io). The agent works as that member. It sees and does exactly what the member can, nothing more.
+Every help desk member can connect their own AI agent, such as Claude Code, Cursor or any client that speaks the [Model Context Protocol](https://modelcontextprotocol.io). The agent works on tickets as that member. It can search, read, reply to, update, create and merge tickets. It cannot manage members, teams, settings, email templates or custom fields. Those stay with people in the help desk.
 
 ## Connecting
 
@@ -52,7 +52,7 @@ The name is in the `ai_client` field of each message in the REST API and the PHP
 | `update_ticket` | Change status, priority, assignee, team, tags, folder and other fields |
 | `create_ticket` | Open a ticket for a customer |
 | `merge_tickets` | Merge one ticket into another |
-| `api_request` | Call any route of the [REST API](rest-api.md) as the member, for anything else. Connection routes are blocked |
+| `api_request` | Ticket routes the other tools do not cover: `GET /counts`, `GET /activity`, `POST /tickets/bulk` and `DELETE /tickets/{id}`. Any other route is refused |
 
 Tickets can be referenced by id or by their six character key.
 

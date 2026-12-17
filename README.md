@@ -1,6 +1,6 @@
 # CommunityDesk: free open source help desk plugin for WordPress
 
-![Version 1.2.0](https://img.shields.io/badge/version-1.2.0-2563eb)
+![Version 1.2.1](https://img.shields.io/badge/version-1.2.1-2563eb)
 ![WordPress 6.0+](https://img.shields.io/badge/WordPress-6.0%2B-21759b)
 ![PHP 7.4+](https://img.shields.io/badge/PHP-7.4%2B-777bb4)
 ![License GPLv2 or later](https://img.shields.io/badge/license-GPLv2%2B-16a34a)
@@ -86,7 +86,7 @@ If you have been looking at hosted help desks such as Zendesk, Freshdesk or Help
 ### AI agents over MCP
 
 * A built in [Model Context Protocol](https://modelcontextprotocol.io) server lets each team member connect their own AI agent, such as Claude Code or Cursor.
-* The agent works with the member's own permissions. It can search, read, reply to, update, create and merge tickets.
+* The agent works on tickets as that member. It can search, read, reply to, update, create and merge tickets. It cannot manage members, teams or settings.
 * Each member creates and revokes their own connection. Admins see every connection on the Team screen, with the client name and when it was last used, and can revoke it there.
 * Messages written through MCP carry an **AI agent** label in the admin. Customers do not see it.
 
