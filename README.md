@@ -1,6 +1,6 @@
 # CommunityDesk: free open source help desk plugin for WordPress
 
-![Version 1.3.0](https://img.shields.io/badge/version-1.3.0-2563eb)
+![Version 1.2.2](https://img.shields.io/badge/version-1.2.2-2563eb)
 ![WordPress 6.0+](https://img.shields.io/badge/WordPress-6.0%2B-21759b)
 ![PHP 7.4+](https://img.shields.io/badge/PHP-7.4%2B-777bb4)
 ![License GPLv2 or later](https://img.shields.io/badge/license-GPLv2%2B-16a34a)

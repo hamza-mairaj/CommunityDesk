@@ -2,7 +2,7 @@
 
 All notable changes to CommunityDesk. Versions follow [Semantic Versioning](https://semver.org).
 
-## 1.3.0
+## 1.2.2
 
 * Attachment folders can no longer be listed, including the year and month folders.
 * AI agents are limited to ticket work. They can no longer manage members, teams, settings, email templates or custom fields.
