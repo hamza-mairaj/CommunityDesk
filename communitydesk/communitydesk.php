@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       CommunityDesk
  * Description:       A help desk inside WordPress. Tickets, team members, saved views, canned replies, custom fields and editable email templates.
- * Version:           1.2.1
+ * Version:           1.3.0
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            Hamza
@@ -15,7 +15,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'CDESK_VERSION', '1.2.1' );
+define( 'CDESK_VERSION', '1.3.0' );
 define( 'CDESK_DB_VERSION', '3' );
 define( 'CDESK_FILE', __FILE__ );
 define( 'CDESK_DIR', plugin_dir_path( __FILE__ ) );
