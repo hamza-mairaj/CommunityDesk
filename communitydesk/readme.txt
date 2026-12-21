@@ -63,7 +63,7 @@ Site administrators get access on activation. Add more people under Team. Agents
 
 = Are attachments private? =
 
-Attachments are stored in `wp-content/uploads/communitydesk` with random file names, so their links cannot be guessed. They are deleted together with their ticket.
+Attachments are stored in `wp-content/uploads/communitydesk` with random file names, so their links cannot be guessed. Every folder has an index file so none can be listed, and on Apache a rules file also blocks folder listing and scripts. Links are only shown to people who can open the ticket. Attachments are deleted together with their ticket.
 
 = Is there a paid version? =
 
@@ -76,6 +76,7 @@ Yes. Click your name at the top right of the help desk and choose AI agent conne
 == Changelog ==
 
 = 1.2.1 =
+* Attachment folders can no longer be listed, including the year and month folders.
 * AI agents are limited to ticket work. They can no longer manage members, teams, settings, email templates or custom fields.
 
 = 1.2.0 =

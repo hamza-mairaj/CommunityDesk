@@ -228,11 +228,35 @@ class Uploads {
 		$dirs['subdir'] = '/communitydesk' . $dirs['subdir'];
 		$dirs['path']   = $dirs['basedir'] . $dirs['subdir'];
 		$dirs['url']    = $dirs['baseurl'] . $dirs['subdir'];
-		if ( ! file_exists( $dirs['basedir'] . '/communitydesk/index.php' ) ) {
-			wp_mkdir_p( $dirs['basedir'] . '/communitydesk' );
-			file_put_contents( $dirs['basedir'] . '/communitydesk/index.php', "<?php\n// Silence is golden.\n" ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+		// Every folder, including the year and month folders, gets an index file so no folder can be listed.
+		$base = $dirs['basedir'] . '/communitydesk';
+		self::protect( $base, true );
+		for ( $dir = $dirs['path']; strlen( $dir ) > strlen( $base ); $dir = dirname( $dir ) ) {
+			self::protect( $dir );
 		}
 		return $dirs;
+	}
+
+	/**
+	 * Make a folder unlistable. The top folder also gets rules that stop Apache from listing
+	 * folders or running scripts. Attachment links stay unguessable through the random file names.
+	 *
+	 * @param string $dir   Folder.
+	 * @param bool   $rules Also write the .htaccess rules.
+	 */
+	private static function protect( $dir, $rules = false ) {
+		wp_mkdir_p( $dir );
+		if ( ! file_exists( $dir . '/index.php' ) ) {
+			file_put_contents( $dir . '/index.php', "<?php\n// Silence is golden.\n" ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+		}
+		if ( $rules && ! file_exists( $dir . '/.htaccess' ) ) {
+			$htaccess = "Options -Indexes\n"
+				. "<FilesMatch \"\\.(php[0-9]?|phtml|phar|pl|py|cgi)$\">\n"
+				. "<IfModule mod_authz_core.c>\nRequire all denied\n</IfModule>\n"
+				. "<IfModule !mod_authz_core.c>\nOrder allow,deny\nDeny from all\n</IfModule>\n"
+				. "</FilesMatch>\n";
+			file_put_contents( $dir . '/.htaccess', $htaccess ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+		}
 	}
 
 	/**
