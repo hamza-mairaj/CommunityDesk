@@ -1,7 +1,8 @@
 <?php
 /**
- * Plugin Name:       CommunityDesk
- * Description:       A help desk inside WordPress. Tickets, team members, saved views, canned replies, custom fields and editable email templates.
+ * Plugin Name:       CommunityDesk: Help Desk and Support Ticket System
+ * Plugin URI:        https://github.com/hamza-mairaj/CommunityDesk
+ * Description:       Free help desk and support ticket system for WordPress. Customer portal, team inbox, canned replies, email templates and AI agents over MCP.
  * Version:           1.2.2
  * Requires at least: 6.0
  * Requires PHP:      7.4

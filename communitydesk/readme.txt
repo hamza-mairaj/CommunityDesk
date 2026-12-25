@@ -1,6 +1,6 @@
-=== CommunityDesk ===
+=== CommunityDesk: Help Desk and Support Ticket System ===
 Contributors: thevisionofhamza
-Tags: helpdesk, help desk, support ticket, customer support, ticket system
+Tags: help desk, helpdesk, support ticket, customer support, ticketing
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
@@ -8,70 +8,161 @@ Stable tag: 1.2.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-A help desk for WordPress with a customer portal, team assignment, saved views, canned replies and email templates.
+Free help desk and support ticket system for WordPress. Customer portal, team inbox, canned replies, email templates and AI agents over MCP.
 
 == Description ==
 
-CommunityDesk turns WordPress into a help desk for your team. Customers open and follow tickets on a support page, and your team answers them in a fast app in wp-admin. Every ticket, message and file stays in your own WordPress site.
+CommunityDesk turns your WordPress site into a help desk. Customers open and follow support tickets on a page of your site. Your team answers them in a fast inbox inside wp-admin. Every ticket, message and file stays in your own WordPress site, so there is no separate service to sign up for and no monthly bill per agent.
 
-CommunityDesk is completely free. There is no pro version, no paid add-on and no upsell, now or later. It is a gift to the WordPress community.
+**CommunityDesk is completely free.** There is no pro version, no paid add-on and no upsell, now or later. It is a gift to the WordPress community.
 
-* Ticket inbox with search, filters, saved views, status lists and folders for Archive, Spam and Trash.
-* Ticket screen with replies, private notes, attachments, canned replies and a full history of changes.
-* Assign tickets to agents and teams, add followers, CC more people, tags, priority and custom fields.
-* Merge tickets from the same requester and see similar tickets.
-* Team management. Add agents or admins and group them into teams.
-* Editable email templates with placeholders, live preview and test emails.
-* Customer portal via the `[communitydesk]` shortcode. Logged in customers see all their tickets with Active, Resolved and All tabs and search, open new tickets, reply with attachments, mark tickets solved and rate the support.
-* Guests open tickets without an account and reach them through the private link in every email. They can also ask for their ticket links by email.
-* Drag and drop attachments on the support page and in the agent reply box.
-* Auto assign. New tickets are shared in turn between the members you choose.
-* Personal reply signatures for every team member.
-* Live updates. The admin shows new tickets and replies as they arrive, and open ticket pages show new answers to customers.
-* AI agents over MCP. Each team member can connect their own AI agent, such as Claude Code or Cursor, limited to working on tickets. Admins see and revoke connections on the Team screen, and messages written by AI agents are labeled.
-* Customer attachment settings for allowed file types, files per message and size.
-* White label. Your logo, product name, accent color, admin menu label and icon, email footer and plugin name.
-* Built in Docs and Shortcodes screens.
-* Works on phones and tablets, in the admin and on the support page.
-* Built to be extended. Actions and filters for the whole ticket lifecycle, emails, the support page and permissions, a PHP API, a REST API and JavaScript hooks for the admin app.
+= Who it is for =
 
-= Customer replies =
+* Site owners and small teams who need a support ticket system without a hosted service.
+* Agencies and freelancers who run support for clients and want to white label it.
+* Developers who want a help desk they can extend with hooks, a PHP API, a REST API and JavaScript hooks.
 
-Customers reply on the support page, either logged in or through the private ticket link included in every email. Replying to the email itself is not turned into a ticket reply.
+= Customer portal =
+
+Add the `[communitydesk]` shortcode to a page. A Support page with the shortcode is created for you when you activate the plugin.
+
+* Guests open tickets without an account. Each ticket has a private link that is emailed to the customer. They can ask for their links again by email.
+* Logged in customers see all their tickets with Active, Resolved and All tabs and a search box.
+* Customers reply, attach files, mark a ticket solved and rate the support they received.
+* Add your own fields to the form, such as an order number or a plan, and mark them required.
+* Choose which file types customers may upload, how many files per message and the size limit.
+* Shortcode options: `view="new"`, `view="tickets"` or `view="find"` choose the first screen, and `nav="no"` hides the tabs.
+
+= Ticket inbox for your team =
+
+* Views for tickets to handle, your open tickets, every status, and folders for Archive, Spam and Trash.
+* Filters by agent, status, priority, team, tag, language, rating, attachments and dates. Save any filter as your own view.
+* Search across subjects, requesters and message text.
+* Bulk actions to change status, assignee or priority, or move tickets to another folder.
+* Statuses Open, Pending, On hold, Solved and Closed. A customer reply reopens a solved ticket.
+* Priorities, tags, followers, CC, custom fields and a full history of every change.
+* Merge duplicate tickets and see other tickets from the same customer.
+* New tickets and replies appear in the admin on their own, with a notice. No need to refresh.
+
+= Replies and notes =
+
+* A rich text editor with images, links, lists and code.
+* Private notes that only your team can see.
+* Canned replies with placeholders such as the customer name and the ticket ID.
+* A personal signature for every team member, added to their replies.
+* Drag and drop attachments, and set the ticket status in the same click as sending the reply.
+
+= Team, teams and auto assign =
+
+* Two roles. Agents work on tickets. Admins also manage the team, templates and settings. A help desk role does not change a person's WordPress role.
+* Group members into teams, each with its own notification email.
+* Auto assign shares new tickets in turn between the members who have it switched on.
+
+= Email templates =
+
+Eight editable emails: new ticket confirmation, agent reply, ticket solved, ticket links, new ticket notification, customer reply notification, ticket assigned and private note. Turn each one on or off, edit the subject and body, preview it and send yourself a test.
+
+= AI agents over MCP =
+
+CommunityDesk includes a [Model Context Protocol](https://modelcontextprotocol.io) server. Each team member can connect their own AI agent, such as Claude Code or Cursor, with a personal token.
+
+* The agent works on tickets as that member. It can search, read, reply to, update, create and merge tickets.
+* It cannot manage members, teams, settings or email templates. Those stay with people.
+* Members create and revoke their own connection. Admins see every connection on the Team screen and can revoke any of them.
+* Tokens are shown once and stored as a hash.
+* Messages written by an AI agent carry an "AI agent" label in the admin. Customers do not see it.
+
+= White label =
+
+Use your own logo, accent color, product name, admin menu label and icon, and email footer. Rename the plugin in the plugins list and hide its author. Good for client sites.
+
+= Built in guide =
+
+A searchable Docs screen explains every feature, and a Shortcodes screen lists every shortcode option with a copy button. The admin and the support page work on phones and tablets.
 
 = For developers =
 
-Add-ons can hook into every part of the help desk. A few examples:
+CommunityDesk is built to be extended from your own plugin. Hooks and functions use the `communitydesk_` prefix, JavaScript hooks use `communitydesk.` and the REST API lives at `communitydesk/v1`.
 
-* `communitydesk_ticket_created`, `communitydesk_reply_added` and `communitydesk_ticket_status_changed` to sync tickets with other tools.
-* `communitydesk_portal_form_fields` and `communitydesk_portal_ticket_data` to add fields to the support form.
-* `communitydesk_email_definitions` to register new email templates that admins can edit.
-* `communitydesk_create_ticket()` and `communitydesk_add_reply()` to create tickets and replies from your code.
-* The `communitydesk.ticketSections` and `communitydesk.screens` JavaScript filters to add sidebar sections and screens to the admin app.
+* Actions and filters for the whole ticket lifecycle, emails, the support page, permissions and AI agent tools. Examples are `communitydesk_ticket_created`, `communitydesk_reply_added`, `communitydesk_ticket_status_changed` and `communitydesk_mcp_tools`.
+* A PHP API, including `communitydesk_create_ticket()` and `communitydesk_add_reply()`.
+* A REST API for tickets, messages, merges, bulk actions, uploads and live activity.
+* JavaScript hooks such as `communitydesk.ticketSections` and `communitydesk.screens` to add sidebar sections and whole screens to the admin app. It is plain JavaScript with no build step.
+
+Full developer documentation and a tested example add-on are on GitHub.
+
+= Contribute on GitHub =
+
+We appreciate contributions. CommunityDesk is open source and developed on GitHub. Report a bug, suggest a feature or send a pull request at [github.com/hamza-mairaj/CommunityDesk](https://github.com/hamza-mairaj/CommunityDesk). Translations, documentation fixes and small improvements are all welcome.
+
+= Privacy =
+
+CommunityDesk makes no external requests and sets no tracking cookies. Tickets, messages and files are stored on your own site. Customer names and email addresses are stored with their tickets, so mention your support page in your privacy policy. Tickets and attachments are deleted together when you delete a ticket, and all data can be removed when you uninstall the plugin if you switch that on in Settings.
 
 == Installation ==
 
-1. Upload the plugin folder to `/wp-content/plugins/` or install it from the Plugins screen.
-2. Activate the plugin. A Support page with the form is created for you.
-3. Open Tickets in the admin menu.
+1. In your WordPress admin go to Plugins, Add New, search for CommunityDesk and click Install Now, then Activate. Or upload the `communitydesk` folder to `/wp-content/plugins/`.
+2. A Support page with the `[communitydesk]` shortcode is created for you. Every site administrator becomes an Admin in the help desk.
+3. Open Tickets in the admin menu. Under Settings, set the sender name and email and check the support page.
+4. Under Team, add the people who answer tickets.
+5. Add the Support page to your menu so customers can find it.
+
+Outgoing email goes through WordPress, so an SMTP plugin is a good idea on most hosts.
 
 == Frequently Asked Questions ==
+
+= Is CommunityDesk really free? =
+
+Yes. There is no pro version, no paid add-on and no upsell. It is released under the GPL.
 
 = Who can use the help desk? =
 
 Site administrators get access on activation. Add more people under Team. Agents work on tickets. Admins can also manage the team, email templates, canned replies, custom fields and settings.
 
+= Do customers need an account? =
+
+No. Guests get a private link to their ticket by email. Customers who are logged in see all their tickets on the support page.
+
+= Can customers reply by email? =
+
+No. Customers reply on the support page, either logged in or through the private ticket link in every email. Replying to the email itself is not turned into a ticket reply. This is on purpose, because the sender of an email is easy to fake.
+
 = Are attachments private? =
 
 Attachments are stored in `wp-content/uploads/communitydesk` with random file names, so their links cannot be guessed. Every folder has an index file so none can be listed, and on Apache a rules file also blocks folder listing and scripts. Links are only shown to people who can open the ticket. Attachments are deleted together with their ticket.
 
-= Is there a paid version? =
-
-No. CommunityDesk is free, with no pro version and no paid add-ons.
-
 = Can I connect an AI agent? =
 
-Yes. Click your name at the top right of the help desk and choose AI agent connection. You get a personal token for the built in MCP server. AI agents that require OAuth cannot connect yet.
+Yes. Click your name at the top right of the help desk and choose AI agent connection. You get a personal token for the built in MCP server. The agent can work on tickets as you but cannot manage members, teams or settings. AI agents that require OAuth cannot connect yet.
+
+= Can I white label it for my clients? =
+
+Yes. Under Settings you can set your own logo, accent color, product name, menu label and icon, and email footer.
+
+= Does it have live chat? =
+
+No. CommunityDesk is a ticket system.
+
+= How do I add my own fields, emails or screens? =
+
+Use the hooks, PHP API, REST API and JavaScript hooks. The documentation and an example add-on are on GitHub.
+
+= How can I contribute? =
+
+Open an issue or a pull request on [GitHub](https://github.com/hamza-mairaj/CommunityDesk). We appreciate bug reports, ideas, translations and code.
+
+== Screenshots ==
+
+1. The ticket inbox with saved views, filters and status lists.
+2. A ticket with the full conversation, private notes and the details sidebar.
+3. The support page where customers open a ticket.
+4. A customer following their ticket and replying from their private link.
+5. Team members with roles, teams, auto assign and AI agent connections.
+6. Editable email templates with placeholders and test emails.
+7. Settings for customer attachments, tickets and branding.
+8. Connecting your own AI agent over MCP.
+9. The built in Docs screen.
+10. The help desk on a phone.
 
 == Changelog ==
 
