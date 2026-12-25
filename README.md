@@ -1,5 +1,6 @@
 # CommunityDesk: free open source help desk plugin for WordPress
 
+[![WordPress.org plugin page](https://img.shields.io/badge/WordPress.org-plugin%20page-21759b?logo=wordpress&logoColor=white)](https://wordpress.org/plugins/communitydesk/)
 ![Version 1.2.2](https://img.shields.io/badge/version-1.2.2-2563eb)
 ![WordPress 6.0+](https://img.shields.io/badge/WordPress-6.0%2B-21759b)
 ![PHP 7.4+](https://img.shields.io/badge/PHP-7.4%2B-777bb4)
@@ -7,6 +8,8 @@
 ![Price free](https://img.shields.io/badge/price-free%20forever-16a34a)
 
 CommunityDesk is a support ticket system that runs inside your own WordPress site. Customers open and follow tickets on a support page. Your team answers them in a fast app in wp-admin. Every ticket, message and file stays in your WordPress database and uploads folder.
+
+**[Get it on WordPress.org](https://wordpress.org/plugins/communitydesk/)** or install it from your dashboard: Plugins, Add New, search for CommunityDesk.
 
 **It is completely free.** There is no pro version, no paid add-on and no upsell, now or later. CommunityDesk is a gift to the WordPress community, released under the GPL so anyone can use it, change it and build on it.
 
@@ -143,6 +146,10 @@ If you have been looking at hosted help desks such as Zendesk, Freshdesk or Help
 <img src="docs/screenshots/mobile.png" alt="CommunityDesk help desk on a phone, showing the ticket list and a ticket" width="640">
 
 ## Installation
+
+**From WordPress.org (recommended).** In your admin go to Plugins, Add New, search for CommunityDesk, then Install Now and Activate. Or download it from the [plugin page](https://wordpress.org/plugins/communitydesk/). The listing has the same code as this repository.
+
+**From GitHub** (for the latest development version):
 
 1. Download this repository, or clone it with `git clone https://github.com/hamza-mairaj/CommunityDesk.git`.
 2. Copy the `communitydesk` folder into `wp-content/plugins` on your site. To upload it in wp-admin instead, zip the `communitydesk` folder and use **Plugins, Add New, Upload Plugin**.
