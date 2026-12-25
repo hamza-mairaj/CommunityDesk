@@ -289,6 +289,21 @@ Found a security issue? Please report it privately through the repository's Secu
 * **AI agents connect with a token, not OAuth.** Connectors that require OAuth, such as custom connectors on claude.ai, cannot connect yet.
 * **Email goes out through WordPress.** Delivery depends on your host or SMTP plugin.
 
+## Other products
+
+Also check out our other WordPress products.
+
+- [BerqWP](https://wordpress.org/plugins/searchpro/) Page caching and speed optimization for WordPress.
+- [WP Replai](https://wpreplai.com/) An AI customer support agent that lives inside your site.
+- [ElizaWP](https://elizawp.com/) An SEO MCP for AI agents that researches, writes and publishes for WordPress.
+- [Berq Markdown](https://wordpress.org/plugins/berq-markdown/) Generates markdown versions of your pages for AI agents.
+- [Berq Used CSS](https://wordpress.org/plugins/berq-used-css/) Removes unused CSS automatically.
+- [CanvoWP](https://canvowp.com/) A completely free website builder plugin made for AI agents. No blocks, no bloat.
+- [Camouflage Security](https://wordpress.org/plugins/camouflage/) A static WordPress firewall with PHP isolation.
+- [Barlapse](https://wordpress.org/plugins/barlapse/) Fixes admin bar overflow in the WordPress admin.
+- [Seenli Blocks](https://wordpress.org/plugins/seenli-blocks/) Conditional display blocks for logged in users and user roles.
+- [Footloom Analytics](https://wordpress.org/plugins/footloom/) A self hosted alternative to Google Analytics.
+
 ## Changelog
 
 See [CHANGELOG.md](CHANGELOG.md).

@@ -95,6 +95,21 @@ Full developer documentation and a tested example add-on are on GitHub.
 
 We appreciate contributions. CommunityDesk is open source and developed on GitHub. Report a bug, suggest a feature or send a pull request at [github.com/hamza-mairaj/CommunityDesk](https://github.com/hamza-mairaj/CommunityDesk). Translations, documentation fixes and small improvements are all welcome.
 
+= Other products =
+
+Also check out our other WordPress products.
+
+* [BerqWP](https://wordpress.org/plugins/searchpro/) Page caching and speed optimization for WordPress.
+* [WP Replai](https://wpreplai.com/) An AI customer support agent that lives inside your site.
+* [ElizaWP](https://elizawp.com/) An SEO MCP for AI agents that researches, writes and publishes for WordPress.
+* [Berq Markdown](https://wordpress.org/plugins/berq-markdown/) Generates markdown versions of your pages for AI agents.
+* [Berq Used CSS](https://wordpress.org/plugins/berq-used-css/) Removes unused CSS automatically.
+* [CanvoWP](https://canvowp.com/) A completely free website builder plugin made for AI agents. No blocks, no bloat.
+* [Camouflage Security](https://wordpress.org/plugins/camouflage/) A static WordPress firewall with PHP isolation.
+* [Barlapse](https://wordpress.org/plugins/barlapse/) Fixes admin bar overflow in the WordPress admin.
+* [Seenli Blocks](https://wordpress.org/plugins/seenli-blocks/) Conditional display blocks for logged in users and user roles.
+* [Footloom Analytics](https://wordpress.org/plugins/footloom/) A self hosted alternative to Google Analytics.
+
 = Privacy =
 
 CommunityDesk makes no external requests and sets no tracking cookies. Tickets, messages and files are stored on your own site. Customer names and email addresses are stored with their tickets, so mention your support page in your privacy policy. Tickets and attachments are deleted together when you delete a ticket, and all data can be removed when you uninstall the plugin if you switch that on in Settings.
