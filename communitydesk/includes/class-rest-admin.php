@@ -159,6 +159,7 @@ class Rest_Admin {
 			$data['settings']     = Settings::get();
 			$data['portal_url']   = Settings::get()['portal_page'] ? get_permalink( Settings::get()['portal_page'] ) : '';
 			$data['placeholders'] = Emails::placeholders();
+			$data['roles']        = Settings::roles();
 			$data['pages']        = array_map(
 				function ( $page ) {
 					return array(
@@ -258,7 +259,7 @@ class Rest_Admin {
 					'search'   => sanitize_text_field( (string) $request->get_param( 'search' ) ),
 					'page'     => absint( $request->get_param( 'page' ) ),
 					'per_page' => absint( $request->get_param( 'per_page' ) ? $request->get_param( 'per_page' ) : Settings::get()['per_page'] ),
-					'order'    => 'asc' === $request->get_param( 'order' ) ? 'asc' : 'desc',
+					'order'    => in_array( $request->get_param( 'order' ), Ticket_Query::ORDERS, true ) ? $request->get_param( 'order' ) : 'desc',
 				)
 			)
 		);
@@ -602,16 +603,26 @@ class Rest_Admin {
 	 * @return \WP_REST_Response
 	 */
 	public function my_settings() {
-		return rest_ensure_response( array( 'signature' => Team::signature( get_current_user_id() ) ) );
+		$user_id = get_current_user_id();
+		return rest_ensure_response(
+			array(
+				'public_name' => (string) get_user_meta( $user_id, Team::META_NAME, true ),
+				'signature'   => Team::signature( $user_id ),
+				'profile_url' => get_edit_profile_url( $user_id ),
+			)
+		);
 	}
 
 	/**
 	 * Save the current member's own settings.
 	 *
-	 * @param \WP_REST_Request $request Request with signature.
+	 * @param \WP_REST_Request $request Request with public_name or signature. Only the given fields change.
 	 * @return \WP_REST_Response
 	 */
 	public function save_my_settings( $request ) {
+		if ( null !== $request->get_param( 'public_name' ) ) {
+			Team::set_public_name( get_current_user_id(), (string) $request->get_param( 'public_name' ) );
+		}
 		if ( null !== $request->get_param( 'signature' ) ) {
 			Team::set_signature( get_current_user_id(), (string) $request->get_param( 'signature' ) );
 		}
@@ -691,7 +702,12 @@ class Rest_Admin {
 	 * @return \WP_REST_Response
 	 */
 	public function get_emails() {
-		return rest_ensure_response( array_values( Emails::templates() ) );
+		$templates = Emails::templates();
+		foreach ( $templates as $key => &$template ) {
+			$template['placeholders'] = array_keys( Emails::placeholders( $key ) );
+		}
+		unset( $template );
+		return rest_ensure_response( array_values( $templates ) );
 	}
 
 	/**

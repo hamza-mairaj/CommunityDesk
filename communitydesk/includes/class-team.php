@@ -18,6 +18,7 @@ class Team {
 	const CAP_ADMIN       = 'cdesk_admin';
 	const META_AUTOASSIGN = 'cdesk_auto_assign';
 	const META_SIGNATURE  = 'cdesk_signature';
+	const META_NAME       = 'cdesk_public_name';
 
 	/**
 	 * Is the user a team member.
@@ -68,6 +69,7 @@ class Team {
 		return array(
 			'id'       => (int) $user->ID,
 			'name'     => $user->display_name,
+			'public_name' => self::public_name( $user->ID ),
 			'email'    => $user->user_email,
 			'initials' => Util::initials( $user->display_name ),
 			'color'    => Util::color( $user->user_email ),
@@ -166,11 +168,33 @@ class Team {
 	}
 
 	/**
-	 * Turn automatic assignment of new tickets on or off for a member.
+	 * The name customers see for a member. Kept after a member leaves, so their
+	 * earlier replies do not start to show the real name.
 	 *
-	 * @param int  $user_id User id.
-	 * @param bool $enabled On or off.
+	 * @param int $user_id User id.
+	 * @return string The display name when no other name is set, empty for an unknown user.
 	 */
+	public static function public_name( $user_id ) {
+		$name = (string) get_user_meta( $user_id, self::META_NAME, true );
+		$user = '' === $name ? get_userdata( $user_id ) : null;
+		return $user ? $user->display_name : $name;
+	}
+
+	/**
+	 * Save the name customers see for a member. The WordPress user is not changed.
+	 *
+	 * @param int    $user_id User id.
+	 * @param string $name    Name, empty to show the display name.
+	 */
+	public static function set_public_name( $user_id, $name ) {
+		$name = mb_substr( sanitize_text_field( $name ), 0, 190 );
+		if ( '' === $name ) {
+			delete_user_meta( $user_id, self::META_NAME );
+		} else {
+			update_user_meta( $user_id, self::META_NAME, wp_slash( $name ) );
+		}
+	}
+
 	/**
 	 * A member's reply signature, as safe HTML.
 	 *
@@ -196,6 +220,12 @@ class Team {
 		update_user_meta( $user_id, self::META_SIGNATURE, Util::clean_html( wp_strip_all_tags( $text ) === $text ? Util::text_to_html( $text ) : $text ) );
 	}
 
+	/**
+	 * Turn automatic assignment of new tickets on or off for a member.
+	 *
+	 * @param int  $user_id User id.
+	 * @param bool $enabled On or off.
+	 */
 	public static function set_auto_assign( $user_id, $enabled ) {
 		if ( $enabled ) {
 			update_user_meta( $user_id, self::META_AUTOASSIGN, 1 );

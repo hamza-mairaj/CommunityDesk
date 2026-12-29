@@ -4,7 +4,7 @@ Tags: help desk, helpdesk, support ticket, customer support, ticketing
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.2.2
+Stable tag: 1.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -36,7 +36,8 @@ Add the `[communitydesk]` shortcode to a page. A Support page with the shortcode
 = Ticket inbox for your team =
 
 * Views for tickets to handle, your open tickets, every status, and folders for Archive, Spam and Trash.
-* Filters by agent, status, priority, team, tag, language, rating, attachments and dates. Save any filter as your own view.
+* Filters by agent, status, priority, team, tag, language, rating, attachments and dates. Save any combination with its sort order as a named view.
+* Priority by user role, so tickets from VIP customers or members start higher, and a Priority first sort.
 * Search across subjects, requesters and message text.
 * Bulk actions to change status, assignee or priority, or move tickets to another folder.
 * Statuses Open, Pending, On hold, Solved and Closed. A customer reply reopens a solved ticket.
@@ -48,8 +49,9 @@ Add the `[communitydesk]` shortcode to a page. A Support page with the shortcode
 
 * A rich text editor with images, links, lists and code.
 * Private notes that only your team can see.
-* Canned replies with placeholders such as the customer name and the ticket ID.
+* Canned replies with placeholders such as the customer name and the ticket ID. Type # in the reply box to insert one.
 * A personal signature for every team member, added to their replies.
+* Every team member can choose the name customers see, separate from their WordPress name.
 * Drag and drop attachments, and set the ticket status in the same click as sending the reply.
 
 = Team, teams and auto assign =
@@ -136,7 +138,7 @@ Site administrators get access on activation. Add more people under Team. Agents
 
 = Do customers need an account? =
 
-No. Guests get a private link to their ticket by email. Customers who are logged in see all their tickets on the support page.
+No. Guests get a private link to their ticket by email. Customers who are logged in see all their tickets on the support page. Tickets are matched by the email address of the account, so make sure your site verifies it.
 
 = Can customers reply by email? =
 
@@ -181,6 +183,21 @@ Open an issue or a pull request on [GitHub](https://github.com/hamza-mairaj/Comm
 
 == Changelog ==
 
+= 1.3.0 =
+* Priority by user role. New tickets start with the priority you set for the customer's WordPress role.
+* My profile, with a name shown to customers that can differ from the WordPress name.
+* Sort the ticket list by priority. Saved views remember their sort order.
+* Type # in the reply box to pick a canned reply.
+* Canned replies and email templates list the placeholders that work in them, click one to insert it.
+* Security: the new ticket form no longer returns the private ticket link, it is only sent by email.
+* Security: the private link of a ticket changes when its requester changes.
+* Security: HTML inside a message can no longer trigger actions in the admin app.
+* Security: SVG, XML and other file types that can hold scripts cannot be allowed as customer attachments in the settings.
+* Security: the hourly limit counts an IPv6 network as one visitor, and ratings are limited too.
+* Fix: New reply on the Canned replies screen did nothing once a reply was saved.
+* Fix: a view saved while a status, folder or other sidebar item was open now keeps it.
+* Fix: when an AI agent merged two tickets, the ticket to keep went to the trash instead of the duplicate.
+
 = 1.2.2 =
 * Attachment folders can no longer be listed, including the year and month folders.
 * AI agents are limited to ticket work. They can no longer manage members, teams, settings, email templates or custom fields.
@@ -207,3 +224,8 @@ Open an issue or a pull request on [GitHub](https://github.com/hamza-mairaj/Comm
 
 = 1.0.0 =
 * First release.
+
+== Upgrade Notice ==
+
+= 1.3.0 =
+Security fixes for private ticket links, message content and attachments. Please update.

@@ -27,6 +27,8 @@ class Settings {
 			'portal_page'        => 0,
 			'notify_agents'      => 1,
 			'default_team'       => 't1',
+			// Priority of new tickets keyed by user role.
+			'role_priorities'    => array(),
 			'per_page'           => 25,
 			'max_upload_mb'      => 5,
 			'portal_uploads'     => 1,
@@ -219,7 +221,7 @@ class Settings {
 	 */
 	public static function priorities() {
 		/**
-		 * Filters ticket priorities.
+		 * Filters ticket priorities, from lowest to highest.
 		 *
 		 * @param array $priorities Labels keyed by priority.
 		 */
@@ -229,6 +231,15 @@ class Settings {
 			'high'   => __( 'High', 'communitydesk' ),
 			'urgent' => __( 'Urgent', 'communitydesk' ),
 		) );
+	}
+
+	/**
+	 * WordPress user roles.
+	 *
+	 * @return array Translated names keyed by role.
+	 */
+	public static function roles() {
+		return array_map( 'translate_user_role', wp_roles()->get_names() );
 	}
 
 	/**
@@ -284,6 +295,7 @@ class Settings {
 			'portal_page'        => absint( $input['portal_page'] ?? $current['portal_page'] ),
 			'notify_agents'      => empty( $input['notify_agents'] ) ? 0 : 1,
 			'default_team'       => sanitize_key( $input['default_team'] ?? $current['default_team'] ),
+			'role_priorities'    => self::sanitize_role_priorities( $input['role_priorities'] ?? $current['role_priorities'] ),
 			'per_page'           => min( 100, max( 5, absint( $input['per_page'] ?? 25 ) ) ),
 			'max_upload_mb'      => min( 50, max( 1, absint( $input['max_upload_mb'] ?? 5 ) ) ),
 			'portal_uploads'     => empty( $input['portal_uploads'] ) ? 0 : 1,
@@ -302,6 +314,21 @@ class Settings {
 			'plugin_name'        => $can_plugins ? sanitize_text_field( $input['plugin_name'] ?? $current['plugin_name'] ) : $current['plugin_name'],
 			'plugin_description' => $can_plugins ? sanitize_text_field( $input['plugin_description'] ?? $current['plugin_description'] ) : $current['plugin_description'],
 			'hide_author'        => $can_plugins ? ( empty( $input['hide_author'] ) ? 0 : 1 ) : $current['hide_author'],
+		);
+	}
+
+	/**
+	 * Keep existing roles with a known priority.
+	 *
+	 * @param array $rules Priorities keyed by role.
+	 * @return array
+	 */
+	private static function sanitize_role_priorities( $rules ) {
+		return array_filter(
+			array_intersect_key( (array) $rules, self::roles() ),
+			function ( $priority ) {
+				return is_string( $priority ) && isset( self::priorities()[ $priority ] );
+			}
 		);
 	}
 
@@ -355,9 +382,13 @@ class Settings {
 			if ( '' === $name ) {
 				continue;
 			}
+			$base  = sanitize_text_field( $view['base'] ?? '' );
 			$out[] = array(
 				'id'      => self::sanitize_id( $view['id'] ?? '', 'v' ),
 				'name'    => $name,
+				// The sidebar item the view was saved from. Never another saved view.
+				'base'    => preg_match( '/^(handle|mine|status:.+|folder:.+)$/', $base ) ? $base : 'all',
+				'order'   => in_array( $view['order'] ?? '', Ticket_Query::ORDERS, true ) ? $view['order'] : 'desc',
 				'filters' => self::sanitize_filters( $view['filters'] ?? array() ),
 			);
 		}

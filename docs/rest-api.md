@@ -58,7 +58,7 @@ Lists tickets.
 | `search` | string | Searches subject, requester and messages |
 | `page` | int | Default 1 |
 | `per_page` | int | At most 100 |
-| `order` | string | `desc` (default) or `asc`, by last message |
+| `order` | string | `desc` (default) or `asc` by last message, or `priority` for the highest priority first |
 
 Filter fields and values:
 
@@ -127,11 +127,11 @@ Returns the same shape as `GET /tickets/{id}`.
 
 ### `POST /tickets/{id}/merge` (agent)
 
-Merges the ticket `target` into this one. The merged ticket moves to the trash.
+Merges this ticket into the ticket `target`. This ticket moves to the trash.
 
 | Parameter | |
 | --- | --- |
-| `target` | Id of the ticket to merge into this one |
+| `target` | Id of the ticket to keep |
 
 ### `POST /tickets/bulk` (agent)
 
@@ -155,7 +155,7 @@ Everything the admin app needs at start: current member, agents, teams, views, s
 
 ### `POST /views` (agent)
 
-Saves the list of saved views: `views` is a list of `{ id, name, filters }`.
+Saves the list of saved views: `views` is a list of `{ id, name, base, order, filters }`. `base` is the view the filters are added to: `all` (default), `handle`, `mine`, `status:{status}` or `folder:{folder}`. `order` is the same as in `GET /tickets`.
 
 ### `GET /activity` (agent)
 
@@ -167,8 +167,8 @@ The admin app checks every 30 seconds while visible and every 2 minutes while hi
 
 | Route | |
 | --- | --- |
-| `GET /me` | `{ signature }`, the current member's reply signature as HTML |
-| `POST /me` | `signature`: plain text or HTML, empty to remove. It is added below the member's replies to customers, never to notes |
+| `GET /me` | `{ public_name, signature, profile_url }`. `public_name` is the name customers see, empty when the WordPress display name is used. `signature` is HTML |
+| `POST /me` | `public_name`: plain text, empty to use the display name. `signature`: plain text or HTML, empty to remove. It is added below the member's replies to customers, never to notes. Only the given fields change |
 | `GET /me/mcp` | `{ url, connection }`. `connection` is `null` or `{ hint, client, created, last_used }` |
 | `POST /me/mcp` | Creates or replaces the member's AI agent connection. The response is the only place `token` appears |
 | `DELETE /me/mcp` | Revokes it |
@@ -194,7 +194,7 @@ Each message has `id`, `type` (`customer`, `agent`, `note`, `auto` or `event`), 
 | `DELETE /members/{id}/mcp` | Revokes a member's AI agent connection. Returns agents and teams |
 | `POST /canned` | `canned`: list of `{ id, title, body }` |
 | `POST /custom-fields` | `fields`: list of `{ key, label, type, options, on_form, required }` |
-| `GET /emails` | Templates and placeholders |
+| `GET /emails` | Templates. `placeholders` lists the ones that have a value in that template |
 | `POST /emails/{key}` | `enabled`, `subject`, `body` |
 | `POST /emails/{key}/preview` | `subject`, `body`. Returns the rendered email |
 | `POST /emails/{key}/test` | `subject`, `body`. Sends a test to the current user |
@@ -205,17 +205,17 @@ Each message has `id`, `type` (`customer`, `agent`, `note`, `auto` or `event`), 
 
 Used by the support page. They need no login. Every ticket route checks `token`, the secret from the ticket's private link, so keep it out of logs and URLs you share.
 
-All public routes take form data. The honeypot field `cdesk_website` must be empty. Creating tickets and asking for ticket links is limited to 10 requests per hour per visitor.
+All public routes take form data. The honeypot field `cdesk_website` must be empty. Creating tickets, replying, rating and asking for ticket links share a limit of 10 requests per hour per visitor. An IPv6 /64 network counts as one visitor.
 
 | Route | Parameters | |
 | --- | --- | --- |
-| `POST /public/tickets` | `name`, `email`, `subject`, `message`, `custom_fields[key]`, `attachments[]` | Creates a ticket. Returns `{ ok, key, url }`. Extend it with `communitydesk_portal_ticket_data` |
+| `POST /public/tickets` | `name`, `email`, `subject`, `message`, `custom_fields[key]`, `attachments[]` | Creates a ticket. Returns `{ ok, key }`. The private link is only sent by email, because the form does not prove who owns the address. Extend it with `communitydesk_portal_ticket_data` |
 | `POST /public/tickets/{key}/reply` | `token`, `message`, `attachments[]` | Adds a customer reply |
-
-Customer attachments follow the Customer attachments settings: on or off, allowed types (`portal_file_types`), files per message (`portal_max_files`) and size (`portal_max_mb`). Agents use `max_upload_mb` and the default types.
 | `POST /public/tickets/{key}/solve` | `token` | The requester marks the ticket solved |
 | `POST /public/tickets/{key}/updates` | `token`, `last` (id of the newest message on the page) | Checks for new replies. Returns `{ changed, last, status }`, plus `html` of the conversation only when something changed. The ticket page calls it once a minute while it is open and visible, and stops after 30 quiet minutes or repeated errors |
 | `POST /public/tickets/{key}/rate` | `token`, `rating` (`good` or `bad`) | Rates the support. The page offers it once a ticket is solved |
 | `POST /public/access` | `email` | Emails the private links of that person's tickets. Always answers `{ ok: true }` so it cannot reveal who has tickets |
+
+Customer attachments follow the Customer attachments settings: on or off, allowed types (`portal_file_types`), files per message (`portal_max_files`) and size (`portal_max_mb`). Agents use `max_upload_mb` and the default types.
 
 `message` on public routes is plain text, it is converted to HTML on the server.

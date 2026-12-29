@@ -15,11 +15,6 @@ defined( 'ABSPATH' ) || exit;
 class Uploads {
 
 	/**
-	 * File types allowed as attachments.
-	 *
-	 * @return array
-	 */
-	/**
 	 * Delete an attachment by its URL. Only files inside the plugin's upload folder are touched.
 	 *
 	 * @param string $url File URL.
@@ -51,7 +46,9 @@ class Uploads {
 		} else {
 			$known = self::known_mimes();
 			foreach ( explode( ',', $types ) as $ext ) {
-				$mimes[ $ext ] = $known[ $ext ];
+				if ( isset( $known[ $ext ] ) ) {
+					$mimes[ $ext ] = $known[ $ext ];
+				}
 			}
 		}
 
@@ -84,6 +81,10 @@ class Uploads {
 	private static function known_mimes() {
 		$out = array();
 		foreach ( wp_get_mime_types() as $pattern => $mime ) {
+			// SVG and other XML can hold scripts too. Plugins can add these types to WordPress.
+			if ( preg_match( '~[+/]xml|html|script|php|java|flash|x-msdownload~', $mime ) ) {
+				continue;
+			}
 			foreach ( explode( '|', $pattern ) as $ext ) {
 				$out[ $ext ] = $mime;
 			}
@@ -112,6 +113,11 @@ class Uploads {
 		} ) ) );
 	}
 
+	/**
+	 * File types allowed as attachments.
+	 *
+	 * @return array
+	 */
 	public static function allowed_mimes() {
 		/**
 		 * Filters the file types customers and agents may attach, as WordPress mime types.

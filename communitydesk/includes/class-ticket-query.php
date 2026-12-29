@@ -19,6 +19,8 @@ class Ticket_Query {
 
 	const FILTER_FIELDS = array( 'agent', 'assignment', 'attachments', 'created', 'followers', 'language', 'last_activity', 'last_message', 'priority', 'rating', 'status', 'tag', 'team' );
 
+	const ORDERS = array( 'desc', 'asc', 'priority' );
+
 	/**
 	 * Run a list query.
 	 *
@@ -74,13 +76,18 @@ class Ticket_Query {
 		$per_page  = max( 1, min( 100, absint( $args['per_page'] ) ) );
 		$page      = max( 1, absint( $args['page'] ) );
 		$offset    = ( $page - 1 ) * $per_page;
-		$order     = 'asc' === $args['order'] ? 'ASC' : 'DESC';
+		$dir       = 'asc' === $args['order'] ? 'ASC' : 'DESC';
+		$order     = "t.last_message_at $dir, t.id $dir";
+		if ( 'priority' === $args['order'] ) {
+			$keys  = array_map( 'strval', array_keys( Settings::priorities() ) );
+			$order = $wpdb->prepare( 'FIELD(t.priority, ' . implode( ', ', array_fill( 0, count( $keys ), '%s' ) ) . ') DESC, ', $keys ) . $order;
+		}
 
 		$total = (int) $wpdb->get_var( "SELECT COUNT(*) FROM $table t $sql_where" );
-		$rows  = $wpdb->get_results( $wpdb->prepare( "SELECT t.* FROM $table t $sql_where ORDER BY t.last_message_at $order, t.id $order LIMIT %d, %d", $offset, $per_page ) );
+		$rows  = $wpdb->get_results( "SELECT t.* FROM $table t $sql_where ORDER BY $order LIMIT " . (int) $offset . ', ' . (int) $per_page );
 
 		// Ids of the whole result so the ticket screen can step to the previous and next ticket.
-		$ids = array_map( 'intval', $wpdb->get_col( "SELECT t.id FROM $table t $sql_where ORDER BY t.last_message_at $order, t.id $order LIMIT 1000" ) );
+		$ids = array_map( 'intval', $wpdb->get_col( "SELECT t.id FROM $table t $sql_where ORDER BY $order LIMIT 1000" ) );
 
 		return array(
 			'total'    => $total,
@@ -156,7 +163,7 @@ class Ticket_Query {
 		} elseif ( 0 === strpos( $view, 'view:' ) ) {
 			foreach ( Settings::views() as $saved ) {
 				if ( 'view:' . $saved['id'] === $view ) {
-					$where = array_merge( $where, self::filter_where( $saved['filters'] ) );
+					$where = array_merge( self::view_where( $saved['base'] ?? 'all' ), self::filter_where( $saved['filters'] ) );
 				}
 			}
 		}

@@ -224,7 +224,7 @@ add_filter( 'communitydesk_statuses', function ( $statuses ) {
 
 ### `communitydesk_priorities` (filter)
 
-Labels keyed by priority.
+Labels keyed by priority, from lowest to highest. The order decides which priority wins for users with several roles, and the Priority first sort.
 
 ### `communitydesk_sources` (filter)
 
@@ -295,6 +295,22 @@ add_filter( 'communitydesk_auto_assign_agent', function ( $agent_id, $data ) {
 }, 10, 2 );
 ```
 
+### `communitydesk_requester_priority` (filter)
+
+The priority of a new ticket that was created without one. Use it for your own rules, such as total spend or an active subscription.
+
+| Parameter | Type | |
+| --- | --- | --- |
+| `$priority` | string | Priority from the user role rules, or an empty string for `medium` |
+| `$email` | string | Requester email. Visitors type it themselves, it is not verified |
+| `$data` | array | Ticket data |
+
+```php
+add_filter( 'communitydesk_requester_priority', function ( $priority, $email ) {
+	return myaddon_has_active_plan( $email ) ? 'high' : $priority;
+}, 10, 2 );
+```
+
 ### `communitydesk_member_added` (action)
 
 | Parameter | Type | |
@@ -337,7 +353,23 @@ add_filter( 'communitydesk_email_definitions', function ( $templates ) {
 
 ### `communitydesk_email_placeholders` (filter)
 
-Lists placeholders in the template editor. Fill their values with `communitydesk_email_vars`.
+Lists placeholders in the template editor. Fill their values with `communitydesk_email_vars`. Yours show on every template except Ticket links, which is not about one ticket.
+
+Built in placeholders, for the subject and body of email templates:
+
+| Placeholder | Value |
+| --- | --- |
+| `{brand_name}`, `{site_name}` | Brand name from Settings, site title |
+| `{ticket_id}`, `{ticket_subject}`, `{ticket_status}`, `{ticket_priority}` | Ticket details, `{ticket_id}` is the six character key |
+| `{requester_name}`, `{requester_email}` | The customer |
+| `{agent_name}` | Assigned agent, empty when nobody is assigned. In emails to the team, the person who gets the email |
+| `{author_name}` | Who wrote the message |
+| `{message}` | Message content. Empty in Ticket solved and Ticket assigned |
+| `{ticket_url}`, `{admin_ticket_url}` | Customer link and admin link to the ticket |
+| `{rating_good_url}`, `{rating_bad_url}` | Links to rate the support |
+| `{ticket_list}` | List of ticket links, only in Ticket links. That email also has `{brand_name}`, `{site_name}` and `{requester_email}`, nothing else |
+
+Canned replies have their own list, filled in the browser when an agent inserts one: `{requester_name}`, `{requester_email}`, `{ticket_id}`, `{ticket_subject}` and `{agent_name}` (the person who inserts it). This filter does not change it.
 
 | Parameter | Type | |
 | --- | --- | --- |

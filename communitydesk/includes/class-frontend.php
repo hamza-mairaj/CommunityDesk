@@ -34,6 +34,7 @@ class Frontend {
 		add_shortcode( 'communitydesk', array( $this, 'shortcode' ) );
 		add_action( 'wp_enqueue_scripts', array( $this, 'register_assets' ) );
 		add_action( 'wp_head', array( $this, 'private_page_meta' ) );
+		add_action( 'template_redirect', array( $this, 'private_page_headers' ) );
 	}
 
 	/**
@@ -58,6 +59,15 @@ class Frontend {
 		if ( isset( $_GET['cdesk_ticket'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 			echo '<meta name="robots" content="noindex, nofollow">' . "\n";
 			echo '<meta name="referrer" content="no-referrer">' . "\n";
+		}
+	}
+
+	/**
+	 * Keep ticket pages out of caches.
+	 */
+	public function private_page_headers() {
+		if ( '' !== $this->arg( 'cdesk_ticket' ) ) {
+			nocache_headers();
 		}
 	}
 
@@ -383,7 +393,7 @@ class Frontend {
 		$user   = wp_get_current_user();
 		$fields = wp_list_filter( Settings::custom_fields(), array( 'on_form' => 1 ) );
 		?>
-		<form class="cdesk-card cdesk-form" data-cdesk-form data-cdesk-logged-in="<?php echo $user->ID ? '1' : '0'; ?>" novalidate>
+		<form class="cdesk-card cdesk-form" data-cdesk-form data-cdesk-portal="<?php echo $user->ID ? esc_url( $this->url() ) : ''; ?>" novalidate>
 			<h3 class="cdesk-card-title"><?php esc_html_e( 'Open a support ticket', 'communitydesk' ); ?></h3>
 			<div class="cdesk-row">
 				<label><?php esc_html_e( 'Your name', 'communitydesk' ); ?>
@@ -528,10 +538,15 @@ class Frontend {
 		ob_start();
 		?>
 		<?php foreach ( $messages as $message ) : ?>
-			<?php $is_team = 'agent' === $message['type']; ?>
+			<?php
+			$is_team = 'agent' === $message['type'];
+			// Members can choose the name customers see. It also applies to their earlier replies.
+			$custom  = $is_team ? (string) get_user_meta( $message['author_id'], Team::META_NAME, true ) : '';
+			$name    = '' !== $custom ? $custom : $message['author_name'];
+			?>
 			<div data-cdesk-id="<?php echo esc_attr( $message['id'] ); ?>" class="cdesk-msg <?php echo $is_team ? 'cdesk-msg-team' : 'cdesk-msg-customer'; ?>">
 				<div class="cdesk-msg-head">
-					<strong><?php echo esc_html( $is_team ? sprintf( '%1$s, %2$s', $message['author_name'], $brand ) : __( 'You', 'communitydesk' ) ); ?></strong>
+					<strong><?php echo esc_html( $is_team ? sprintf( '%1$s, %2$s', $name, $brand ) : __( 'You', 'communitydesk' ) ); ?></strong>
 					<span class="cdesk-muted"><?php echo esc_html( $this->date( str_replace( array( 'T', 'Z' ), array( ' ', '' ), $message['created_at'] ) ) ); ?></span>
 				</div>
 				<div class="cdesk-msg-body"><?php echo wp_kses_post( $message['body'] ); ?></div>

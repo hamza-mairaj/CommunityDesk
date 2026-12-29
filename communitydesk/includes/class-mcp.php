@@ -344,13 +344,13 @@ class Mcp {
 					if ( is_wp_error( $data ) ) {
 						return $data;
 					}
-					unset( $data['pages'], $data['placeholders'], $data['branding'] );
+					unset( $data['pages'], $data['placeholders'], $data['branding'], $data['roles'] );
 					return $data;
 				},
 			),
 			array(
 				'name'        => 'list_tickets',
-				'description' => 'Search and list tickets, newest activity first.',
+				'description' => 'Search and list tickets, newest activity first unless you set order.',
 				'inputSchema' => array(
 					'type'       => 'object',
 					'properties' => array(
@@ -374,6 +374,11 @@ class Mcp {
 								'required'   => array( 'field', 'value' ),
 							),
 						),
+						'order'    => array(
+							'type'        => 'string',
+							'enum'        => Ticket_Query::ORDERS,
+							'description' => 'desc (default) newest activity first, asc oldest first, priority most urgent first.',
+						),
 						'page'     => array( 'type' => 'integer' ),
 						'per_page' => array(
 							'type'        => 'integer',
@@ -389,6 +394,7 @@ class Mcp {
 							'view'     => $args['view'] ?? 'all',
 							'search'   => $args['search'] ?? '',
 							'filters'  => wp_json_encode( $args['filters'] ?? array() ),
+							'order'    => $args['order'] ?? 'desc',
 							'page'     => $args['page'] ?? 1,
 							'per_page' => $args['per_page'] ?? 25,
 						)
@@ -527,7 +533,8 @@ class Mcp {
 					if ( is_wp_error( $keep ) || is_wp_error( $merge ) ) {
 						return is_wp_error( $keep ) ? $keep : $merge;
 					}
-					return $this->api( 'POST', '/tickets/' . $keep . '/merge', array( 'target' => $merge ) );
+					// The route merges its own ticket into the target.
+					return $this->api( 'POST', '/tickets/' . $merge . '/merge', array( 'target' => $keep ) );
 				},
 			),
 			array(

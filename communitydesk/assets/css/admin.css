@@ -170,6 +170,7 @@
 .cdesk-chip-x { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border: 0; border-radius: 4px; background: none; cursor: pointer; color: var(--muted); padding: 0; }
 .cdesk-chip-x:hover { background: var(--bg-3); color: var(--text); }
 .cdesk-list-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 8px 24px; border-bottom: 1px solid var(--border); }
+.cdesk-list-tools { display: flex; align-items: center; gap: 12px; margin-left: auto; }
 .cdesk-bulk { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .cdesk-pages { display: flex; align-items: center; gap: 4px; }
 .cdesk-pagenum { min-width: 30px; height: 30px; border: 0; border-radius: 6px; background: none; cursor: pointer; font-weight: 500; }
@@ -208,7 +209,7 @@
 }
 .cdesk-menu-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: 0; border-radius: 6px; background: none; cursor: pointer; text-align: left; color: var(--text-2); }
 .cdesk-menu-item span { flex: 1; }
-.cdesk-menu-item:hover { background: var(--bg-3); color: var(--text); }
+.cdesk-menu-item:hover, .cdesk-menu-item.is-active { background: var(--bg-3); color: var(--text); }
 .cdesk-menu-item.is-checked { font-weight: 600; color: var(--text); }
 .cdesk-menu-item.is-checked .cdesk-icon:last-child { color: var(--accent); }
 .cdesk-menu-item.is-danger { color: var(--danger); }

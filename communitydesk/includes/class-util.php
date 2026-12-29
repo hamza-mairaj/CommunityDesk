@@ -106,12 +106,17 @@ class Util {
 	}
 
 	/**
-	 * Visitor IP hash, used only for rate limiting.
+	 * Visitor IP hash, used only for rate limiting. An IPv6 connection owns a whole /64 network,
+	 * so all its addresses count as one visitor.
 	 *
 	 * @return string
 	 */
 	public static function visitor_hash() {
 		$ip = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
+		$bin = filter_var( $ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6 ) ? inet_pton( $ip ) : '';
+		if ( $bin && 0 !== strpos( $bin, str_repeat( "\0", 10 ) . "\xff\xff" ) ) {
+			$ip = bin2hex( substr( $bin, 0, 8 ) );
+		}
 		return md5( $ip . wp_salt( 'nonce' ) );
 	}
 }

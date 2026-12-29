@@ -104,9 +104,11 @@
 			button.disabled = true;
 			try {
 				const data = await post( root + '/tickets', new FormData( form ) );
-				// Logged in customers go straight to their new ticket.
-				if ( '1' === form.dataset.cdeskLoggedIn && data.url ) {
-					window.location.href = data.url;
+				// Logged in customers go straight to their new ticket. Their account opens it, no private link needed.
+				if ( form.dataset.cdeskPortal && data.key ) {
+					const url = new URL( form.dataset.cdeskPortal );
+					url.searchParams.set( 'cdesk_ticket', data.key );
+					window.location.href = url.href;
 					return;
 				}
 				form.innerHTML = '';
@@ -116,15 +118,8 @@
 				title.className = 'cdesk-card-title';
 				title.textContent = __( 'Thank you. Your ticket has been created.', 'communitydesk' );
 				const text = document.createElement( 'p' );
-				text.textContent = __( 'We sent a confirmation to your email address. You can follow the conversation on your ticket page.', 'communitydesk' );
+				text.textContent = __( 'We sent an email with a private link to your ticket. Use it to follow the conversation.', 'communitydesk' );
 				done.append( title, text );
-				if ( data.url ) {
-					const link = document.createElement( 'a' );
-					link.className = 'cdesk-button';
-					link.href = data.url;
-					link.textContent = __( 'View your ticket', 'communitydesk' );
-					done.append( link );
-				}
 				form.append( done );
 			} catch ( err ) {
 				show( box, err.message, true );

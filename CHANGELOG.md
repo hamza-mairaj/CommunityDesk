@@ -2,6 +2,23 @@
 
 All notable changes to CommunityDesk. Versions follow [Semantic Versioning](https://semver.org).
 
+## 1.3.0
+
+* Priority by user role. New tickets start with the priority you set for the customer's WordPress role.
+* My profile, with a name shown to customers that can differ from the WordPress name.
+* Sort the ticket list by priority. Saved views remember their sort order.
+* Type # in the reply box to pick a canned reply.
+* Canned replies list their placeholders, click one to insert it. Email templates list only the ones that work in them, and the Docs screen has a full reference.
+* `communitydesk_requester_priority` filter for your own priority rules.
+* Security: the new ticket form no longer returns the private ticket link, it is only sent by email.
+* Security: the private link of a ticket changes when its requester changes.
+* Security: HTML inside a message can no longer trigger actions in the admin app.
+* Security: SVG, XML and other file types that can hold scripts cannot be allowed as customer attachments in the settings.
+* Security: the hourly limit counts an IPv6 network as one visitor, and ratings are limited too.
+* Fix: New reply on the Canned replies screen did nothing once a reply was saved.
+* Fix: a view saved while a status, folder or other sidebar item was open now keeps it, not only the added filters.
+* Fix: when an AI agent merged two tickets, the ticket to keep went to the trash instead of the duplicate.
+
 ## 1.2.2
 
 * Attachment folders can no longer be listed, including the year and month folders.

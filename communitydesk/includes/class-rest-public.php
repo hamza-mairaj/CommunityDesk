@@ -192,8 +192,8 @@ class Rest_Public {
 		return rest_ensure_response(
 			array(
 				'ok'  => true,
+				// Never the private link. It goes to the mailbox, because the form does not prove who owns it.
 				'key' => $ticket->ticket_key,
-				'url' => Tickets::portal_url( $ticket ),
 			)
 		);
 	}
@@ -286,6 +286,12 @@ class Rest_Public {
 		if ( ! in_array( $rating, array( 'good', 'bad' ), true ) ) {
 			return new \WP_Error( 'cdesk_rating', __( 'Invalid rating.', 'communitydesk' ), array( 'status' => 400 ) );
 		}
+		if ( $rating === $ticket->rating ) {
+			return rest_ensure_response( array( 'ok' => true ) );
+		}
+		if ( ! $this->within_rate_limit() ) {
+			return new \WP_Error( 'cdesk_rate_limit', __( 'Too many requests. Please try again later.', 'communitydesk' ), array( 'status' => 429 ) );
+		}
 		Tickets::update( $ticket->id, array( 'rating' => $rating ), false );
 		/* translators: %s: Good or Bad */
 		Tickets::log_event( $ticket->id, sprintf( __( 'The requester rated the support %s', 'communitydesk' ), '<b>' . ( 'good' === $rating ? esc_html__( 'Good', 'communitydesk' ) : esc_html__( 'Bad', 'communitydesk' ) ) . '</b>' ), false );
@@ -311,7 +317,7 @@ class Rest_Public {
 	 *
 	 * @return bool
 	 */
-	private function within_rate_limit() {
+	public static function within_rate_limit() {
 		$key   = 'cdesk_rl_' . Util::visitor_hash();
 		$count = (int) get_transient( $key );
 		if ( $count >= self::MAX_PER_HOUR ) {

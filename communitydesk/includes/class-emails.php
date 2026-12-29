@@ -92,9 +92,10 @@ class Emails {
 	/**
 	 * Placeholders with a short description.
 	 *
+	 * @param string $key Template key, for only the placeholders that have a value in that template.
 	 * @return array
 	 */
-	public static function placeholders() {
+	public static function placeholders( $key = '' ) {
 		$placeholders = array(
 			'{brand_name}'       => __( 'Brand name from settings', 'communitydesk' ),
 			'{site_name}'        => __( 'Site title', 'communitydesk' ),
@@ -104,7 +105,7 @@ class Emails {
 			'{ticket_priority}'  => __( 'Ticket priority', 'communitydesk' ),
 			'{requester_name}'   => __( 'Requester name', 'communitydesk' ),
 			'{requester_email}'  => __( 'Requester email', 'communitydesk' ),
-			'{agent_name}'       => __( 'Assigned agent name', 'communitydesk' ),
+			'{agent_name}'       => __( 'Assigned agent, empty when nobody is assigned. In emails to the team, the person who gets the email', 'communitydesk' ),
 			'{author_name}'      => __( 'Who wrote the message', 'communitydesk' ),
 			'{message}'          => __( 'Message content', 'communitydesk' ),
 			'{ticket_url}'       => __( 'Customer link to the ticket', 'communitydesk' ),
@@ -119,7 +120,19 @@ class Emails {
 		 *
 		 * @param array $placeholders Descriptions keyed by placeholder, for example {order_id}.
 		 */
-		return apply_filters( 'communitydesk_email_placeholders', $placeholders );
+		$placeholders = apply_filters( 'communitydesk_email_placeholders', $placeholders );
+
+		if ( 'ticket_links' === $key ) {
+			// This email is about several tickets, see send_ticket_links().
+			return array_intersect_key( $placeholders, array_flip( array( '{brand_name}', '{site_name}', '{requester_email}', '{ticket_list}' ) ) );
+		}
+		if ( $key ) {
+			unset( $placeholders['{ticket_list}'] );
+		}
+		if ( in_array( $key, array( 'ticket_solved', 'ticket_assigned' ), true ) ) {
+			unset( $placeholders['{message}'] );
+		}
+		return $placeholders;
 	}
 
 	/**
@@ -324,8 +337,8 @@ class Emails {
 			'{ticket_priority}'  => Settings::priorities()[ $ticket->priority ] ?? $ticket->priority,
 			'{requester_name}'   => $ticket->requester_name ? $ticket->requester_name : __( 'there', 'communitydesk' ),
 			'{requester_email}'  => $ticket->requester_email,
-			'{agent_name}'       => $recipient ? $recipient->display_name : ( $agent ? $agent->display_name : '' ),
-			'{author_name}'      => $author->ID ? $author->display_name : $ticket->requester_name,
+			'{agent_name}'       => $recipient ? $recipient->display_name : ( $agent ? Team::public_name( $agent->ID ) : '' ),
+			'{author_name}'      => $author->ID ? ( $recipient ? $author->display_name : Team::public_name( $author->ID ) ) : $ticket->requester_name,
 			'{message}'          => $extra['message'] ?? '',
 			'{ticket_url}'       => $portal,
 			'{admin_ticket_url}' => Tickets::admin_url( $ticket ),
@@ -486,8 +499,8 @@ class Emails {
 			'{ticket_priority}'  => __( 'Medium', 'communitydesk' ),
 			'{requester_name}'   => 'Jane Cooper',
 			'{requester_email}'  => 'jane@example.com',
-			'{agent_name}'       => $user->display_name,
-			'{author_name}'      => $user->display_name,
+			'{agent_name}'       => Team::public_name( $user->ID ),
+			'{author_name}'      => Team::public_name( $user->ID ),
 			'{message}'          => '<p>' . __( 'This is an example message so you can see how the email looks.', 'communitydesk' ) . '</p>',
 			'{ticket_url}'       => $portal,
 			'{admin_ticket_url}' => admin_url( 'admin.php?page=communitydesk' ),

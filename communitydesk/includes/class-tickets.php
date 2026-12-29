@@ -250,7 +250,11 @@ class Tickets {
 		}
 
 		$name     = sanitize_text_field( $data['name'] ?? '' );
-		$priority = $data['priority'] ?? 'medium';
+		$priority = $data['priority'] ?? '';
+		$role     = '';
+		if ( ! $priority ) {
+			list( $priority, $role ) = self::requester_priority( $email, $data );
+		}
 		$status   = $data['status'] ?? 'open';
 		$source   = $data['source'] ?? 'portal';
 		$agent_id = absint( $data['agent_id'] ?? 0 );
@@ -322,6 +326,10 @@ class Tickets {
 			);
 		}
 
+		if ( $role ) {
+			/* translators: 1: priority, 2: user role */
+			self::log_event( $id, sprintf( __( 'Priority was set to %1$s because of the role %2$s', 'communitydesk' ), '<b>' . esc_html( Settings::priorities()[ $priority ] ) . '</b>', '<b>' . esc_html( $role ) . '</b>' ), false );
+		}
 		if ( $auto ) {
 			/* translators: %s: agent name */
 			self::log_event( $id, sprintf( __( 'Ticket was automatically assigned to %s', 'communitydesk' ), '<b>' . esc_html( get_userdata( $agent_id )->display_name ) . '</b>' ), false );
@@ -346,6 +354,42 @@ class Tickets {
 		 */
 		do_action( 'communitydesk_ticket_created', $ticket, $data );
 		return $ticket;
+	}
+
+	/**
+	 * Priority of a new ticket from the user roles of the requester. With several roles
+	 * the highest priority wins. The history says why, since the email address is not verified.
+	 *
+	 * @param string $email Requester email.
+	 * @param array  $data  Ticket data.
+	 * @return array Priority key, and the name of the role that set it or an empty string.
+	 */
+	private static function requester_priority( $email, $data ) {
+		$rules    = Settings::get()['role_priorities'];
+		$ranks    = array_flip( array_keys( Settings::priorities() ) );
+		$user     = $rules ? get_user_by( 'email', $email ) : null;
+		$priority = '';
+		$role     = '';
+		foreach ( $user ? $user->roles : array() as $slug ) {
+			$rule = $rules[ $slug ] ?? '';
+			if ( isset( $ranks[ $rule ] ) && ( '' === $priority || $ranks[ $rule ] > $ranks[ $priority ] ) ) {
+				$priority = $rule;
+				$role     = $slug;
+			}
+		}
+
+		/**
+		 * Filters the priority of a new ticket that was created without one.
+		 *
+		 * @param string $priority Priority from the user role rules, or an empty string for medium.
+		 * @param string $email    Requester email. Visitors type it themselves, it is not verified.
+		 * @param array  $data     Ticket data.
+		 */
+		$filtered = apply_filters( 'communitydesk_requester_priority', $priority, $email, $data );
+		if ( ! $role || $filtered !== $priority ) {
+			return array( $filtered ? $filtered : 'medium', '' );
+		}
+		return array( $priority, Settings::roles()[ $role ] ?? $role );
 	}
 
 	/**
@@ -546,6 +590,8 @@ class Tickets {
 			}
 			if ( $email !== $ticket->requester_email ) {
 				$data['requester_email'] = $email;
+				// The old requester has the private link, so it must stop working.
+				$data['access_token'] = wp_generate_password( 40, false );
 				/* translators: %s: email address */
 				$events[] = sprintf( __( 'changed the requester to %s', 'communitydesk' ), '<b>' . esc_html( $email ) . '</b>' );
 			}

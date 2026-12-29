@@ -1,0 +1,12 @@
+{
+	"name": "communitydesk-dev",
+	"description": "Development tools for CommunityDesk. Not shipped with the plugin.",
+	"private": true,
+	"scripts": {
+		"test": "node --test \"tests/js/*.test.js\"",
+		"test:regression": "node --test --test-name-pattern=regression \"tests/js/*.test.js\""
+	},
+	"devDependencies": {
+		"jsdom": "^31.3.0"
+	}
+}

@@ -352,7 +352,7 @@
 	function editorHtml( name, html, placeholder ) {
 		const bar = FORMAT_BUTTONS.map( ( b ) => ( b ? `<button type="button" class="cdesk-fmt" data-fmt="${ b[ 0 ] }" title="${ esc( b[ 2 ] ) }">${ icon( b[ 1 ], 17 ) }</button>` : '<span class="cdesk-fmt-sep"></span>' ) ).join( '' );
 		return `<div class="cdesk-editor" data-editor="${ esc( name ) }">
-			<div class="cdesk-editor-area" contenteditable="true" data-placeholder="${ esc( placeholder || '' ) }">${ html || '' }</div>
+			<div class="cdesk-editor-area" contenteditable="true" data-placeholder="${ esc( placeholder || '' ) }">${ withoutData( html ) }</div>
 			<div class="cdesk-editor-bar">${ bar }</div>
 		</div>`;
 	}
@@ -661,7 +661,7 @@
 					<th>${ esc( __( 'Subject', 'communitydesk' ) ) }</th>
 					<th>${ esc( __( 'Agent', 'communitydesk' ) ) }</th>
 					<th>${ esc( __( 'Status', 'communitydesk' ) ) }</th>
-					<th><button type="button" class="cdesk-sort" data-act="sort">${ esc( __( 'Last message', 'communitydesk' ) ) }${ icon( 'desc' === S.list.order ? 'arrowDown' : 'arrowUp', 14 ) }</button></th>
+					<th><button type="button" class="cdesk-sort" data-act="sort">${ esc( __( 'Last message', 'communitydesk' ) ) }${ 'priority' === S.list.order ? '' : icon( 'desc' === S.list.order ? 'arrowDown' : 'arrowUp', 14 ) }</button></th>
 					<th></th>
 				</tr></thead>
 				<tbody>${ data.tickets.map( rowHtml ).join( '' ) }</tbody>
@@ -676,7 +676,12 @@
 				${ filterChipsHtml() }
 				${ S.list.filters.length ? `<button type="button" class="cdesk-link" data-act="save-view">${ esc( __( 'Save as view', 'communitydesk' ) ) }</button><button type="button" class="cdesk-link cdesk-muted" data-act="clear-filters">${ esc( __( 'Clear filters', 'communitydesk' ) ) }</button>` : '' }
 			</div>
-			<div class="cdesk-list-bar">${ S.list.selected.size ? bulkBarHtml() : `<span class="cdesk-muted">${ esc( countText ) }</span>` }${ data ? paginationHtml( data ) : '' }</div>
+			<div class="cdesk-list-bar">${ S.list.selected.size ? bulkBarHtml() : `<span class="cdesk-muted">${ esc( countText ) }</span>` }<div class="cdesk-list-tools">
+				<select class="cdesk-select-sm" data-input="sort" aria-label="${ esc( __( 'Sort tickets', 'communitydesk' ) ) }">${ options( {
+					desc: __( 'Newest first', 'communitydesk' ),
+					asc: __( 'Oldest first', 'communitydesk' ),
+					priority: __( 'Priority first', 'communitydesk' ),
+				}, S.list.order ) }</select>${ data ? paginationHtml( data ) : '' }</div></div>
 			<div class="cdesk-table-wrap">${ table }</div>
 		</section>`;
 	}
@@ -798,7 +803,16 @@
 	function saveView() {
 		modal( __( 'Save as view', 'communitydesk' ), `<label class="cdesk-field">${ esc( __( 'View name', 'communitydesk' ) ) }<input type="text" name="name" required></label>`, {
 			onSubmit: async ( form ) => {
-				const views = [ ...S.boot.views, { id: '', name: form.elements.name.value, filters: S.list.filters.filter( ( f ) => '' !== f.value ) } ];
+				// Keep everything that narrows the list now: the sidebar item, or the saved view, plus the filters.
+				const from = S.boot.views.find( ( v ) => 'view:' + v.id === S.list.view );
+				const filters = S.list.filters.filter( ( f ) => '' !== f.value );
+				const views = [ ...S.boot.views, {
+					id: '',
+					name: form.elements.name.value,
+					base: from ? from.base : S.list.view,
+					order: S.list.order,
+					filters: from ? [ ...from.filters, ...filters ] : filters,
+				} ];
 				const res = await api( '/views', { method: 'POST', data: { views } } );
 				S.boot.views = res.views;
 				S.boot.counts = res.counts;
@@ -956,7 +970,7 @@
 
 	function messageHtml( m ) {
 		if ( 'event' === m.type ) {
-			return `<div class="cdesk-event"><span>${ m.author_name ? `<b>${ esc( m.author_name ) }</b> ` : '' }${ aiPill( m ) }${ m.body }</span><time>${ esc( fullDate( m.created_at ) ) }</time></div>`;
+			return `<div class="cdesk-event"><span>${ m.author_name ? `<b>${ esc( m.author_name ) }</b> ` : '' }${ aiPill( m ) }${ withoutData( m.body ) }</span><time>${ esc( fullDate( m.created_at ) ) }</time></div>`;
 		}
 		const labels = {
 			auto: __( 'Automated message', 'communitydesk' ),
@@ -965,9 +979,22 @@
 		const tag = 'note' === m.type ? `<span class="cdesk-pill cdesk-pill-note">${ icon( 'lock', 12 ) }${ esc( __( 'Private note', 'communitydesk' ) ) }</span>` : ( 'agent' === m.type ? `<span class="cdesk-pill">${ esc( __( 'Reply', 'communitydesk' ) ) }</span>` : '' );
 		return `<article class="cdesk-msg cdesk-msg-${ esc( m.type ) }">
 			<header><b>${ esc( name ) }</b>${ tag }${ aiPill( m ) }<time title="${ esc( fullDate( m.created_at ) ) }">${ esc( relTime( m.created_at ) ) }</time></header>
-			<div class="cdesk-msg-body">${ m.body }</div>
+			<div class="cdesk-msg-body">${ withoutData( m.body ) }</div>
 			${ attachmentsHtml( m.attachments ) }
 		</article>`;
+	}
+
+	/**
+	 * Stored HTML without data attributes. WordPress allows them in messages, and the app
+	 * uses them for its buttons, so a message could hold a button that acts for the reader.
+	 *
+	 * @param {string} html HTML cleaned by the server.
+	 * @return {string} HTML.
+	 */
+	function withoutData( html ) {
+		const doc = new DOMParser().parseFromString( html || '', 'text/html' );
+		doc.body.querySelectorAll( '*' ).forEach( ( el ) => Array.from( el.attributes ).forEach( ( a ) => a.name.startsWith( 'data-' ) && el.removeAttribute( a.name ) ) );
+		return doc.body.innerHTML;
 	}
 
 	function threadHtml() {
@@ -976,7 +1003,7 @@
 
 	function composerHtml( t ) {
 		return `<div class="cdesk-composer${ S.composer.private ? ' is-private' : '' }" data-region="composer" data-drop-label="${ esc( __( 'Drop files to attach them', 'communitydesk' ) ) }">
-			${ editorHtml( 'reply', '', __( 'Enter message', 'communitydesk' ) ) }
+			${ editorHtml( 'reply', '', S.boot.canned.length ? __( 'Enter message, or type # for canned replies', 'communitydesk' ) : __( 'Enter message', 'communitydesk' ) ) }
 			<div class="cdesk-composer-files" data-region="files"></div>
 			<div class="cdesk-composer-foot">
 				<div class="cdesk-composer-tools">
@@ -1025,16 +1052,23 @@
 		btn.disabled = false;
 	}
 
+	// Placeholders of canned replies: a description and the value in the open ticket.
+	const CANNED_PLACEHOLDERS = {
+		'{requester_name}': [ __( 'Requester name', 'communitydesk' ), ( t ) => t.requester.name ],
+		'{requester_email}': [ __( 'Requester email', 'communitydesk' ), ( t ) => t.requester.email ],
+		'{ticket_id}': [ __( 'Ticket ID', 'communitydesk' ), ( t ) => t.key ],
+		'{ticket_subject}': [ __( 'Ticket subject', 'communitydesk' ), ( t ) => t.subject ],
+		'{agent_name}': [ __( 'Name of the person who inserts the reply, as customers see it', 'communitydesk' ), () => S.boot.me.public_name ],
+	};
+
 	function fillPlaceholders( html ) {
-		const t = S.ticket ? S.ticket.ticket : null;
-		const map = {
-			'{requester_name}': t ? t.requester.name || '' : '',
-			'{requester_email}': t ? t.requester.email : '',
-			'{ticket_id}': t ? t.key : '',
-			'{ticket_subject}': t ? t.subject : '',
-			'{agent_name}': S.boot.me.name,
-		};
-		return html.replace( /\{[a-z_]+\}/g, ( k ) => ( k in map ? esc( map[ k ] ) : k ) );
+		return html.replace( /\{[a-z_]+\}/g, ( k ) => ( CANNED_PLACEHOLDERS[ k ] ? esc( CANNED_PLACEHOLDERS[ k ][ 1 ]( S.ticket.ticket ) ) : k ) );
+	}
+
+	function placeholdersHtml( list ) {
+		return `<div class="cdesk-field"><span>${ esc( __( 'Placeholders. Click one to insert it.', 'communitydesk' ) ) }</span>
+			<div class="cdesk-placeholders">${ list.map( ( [ k, d ] ) => `<button type="button" class="cdesk-ph" data-act="insert-ph" data-ph="${ esc( k ) }" title="${ esc( d ) }">${ esc( k ) }</button>` ).join( '' ) }</div>
+		</div>`;
 	}
 
 	function cannedMenu( btn ) {
@@ -1045,20 +1079,86 @@
 		menu( btn, S.boot.canned.map( ( c ) => ( {
 			label: c.title,
 			icon: 'bolt',
-			onClick: () => {
-				const area = app.querySelector( '[data-editor="reply"] .cdesk-editor-area' );
-				area.focus();
-				const sel = window.getSelection();
-				if ( ! area.contains( sel.anchorNode ) ) {
-					const range = document.createRange();
-					range.selectNodeContents( area );
-					range.collapse( false );
-					sel.removeAllRanges();
-					sel.addRange( range );
-				}
-				document.execCommand( 'insertHTML', false, fillPlaceholders( c.body ) );
-			},
+			onClick: () => insertCanned( c ),
 		} ) ) );
+	}
+
+	/**
+	 * Put a canned reply in the reply box.
+	 *
+	 * @param {Object} c       Canned reply.
+	 * @param {Range}  replace Text to replace. The cursor position when not given.
+	 */
+	function insertCanned( c, replace ) {
+		const area = app.querySelector( '[data-editor="reply"] .cdesk-editor-area' );
+		area.focus();
+		const sel = window.getSelection();
+		if ( replace || ! area.contains( sel.anchorNode ) ) {
+			const range = replace || document.createRange();
+			if ( ! replace ) {
+				range.selectNodeContents( area );
+				range.collapse( false );
+			}
+			sel.removeAllRanges();
+			sel.addRange( range );
+		}
+		document.execCommand( 'insertHTML', false, withoutData( fillPlaceholders( c.body ) ) );
+	}
+
+	/* Typing # in the reply box lists the canned replies, more letters filter them. */
+
+	const hash = { pop: null, dismissed: false };
+	const hashOpen = () => hash.pop && hash.pop === openPopover;
+
+	function hashMenu() {
+		if ( hashOpen() ) {
+			closeMenu();
+		}
+		// The # must start a word and end at the cursor, so links and "C#" are left alone.
+		const sel = window.getSelection();
+		const node = sel.anchorNode;
+		const match = sel.isCollapsed && node && 3 === node.nodeType && node.data.slice( 0, sel.anchorOffset ).match( /(?:^|\s)#(\S*)$/ );
+		if ( ! match ) {
+			hash.dismissed = false;
+			return;
+		}
+		const found = S.boot.canned.filter( ( c ) => c.title.toLowerCase().includes( match[ 1 ].toLowerCase() ) );
+		if ( hash.dismissed || ! found.length ) {
+			return;
+		}
+		const range = document.createRange();
+		range.setStart( node, sel.anchorOffset - match[ 1 ].length - 1 );
+		range.setEnd( node, sel.anchorOffset );
+		menu( { getBoundingClientRect: () => range.getBoundingClientRect(), contains: () => false }, found.map( ( c ) => ( {
+			label: c.title,
+			icon: 'bolt',
+			onClick: () => insertCanned( c, range ),
+		} ) ) );
+		hash.pop = openPopover;
+		hash.pop.querySelector( 'button' ).classList.add( 'is-active' );
+	}
+
+	function hashKeys( e ) {
+		if ( ! hashOpen() || e.isComposing ) {
+			return;
+		}
+		const items = Array.from( hash.pop.querySelectorAll( 'button' ) );
+		const at = items.findIndex( ( el ) => el.classList.contains( 'is-active' ) );
+		if ( 'ArrowDown' === e.key || 'ArrowUp' === e.key ) {
+			e.preventDefault();
+			const next = items[ ( at + ( 'ArrowDown' === e.key ? 1 : items.length - 1 ) ) % items.length ];
+			items[ at ].classList.remove( 'is-active' );
+			next.classList.add( 'is-active' );
+			next.scrollIntoView( { block: 'nearest' } );
+		} else if ( ( 'Enter' === e.key || 'Tab' === e.key ) && ! e.ctrlKey && ! e.metaKey && ! e.shiftKey ) {
+			e.preventDefault();
+			items[ at ].click();
+		} else if ( 'Escape' === e.key ) {
+			hash.dismissed = true;
+			closeMenu();
+		} else if ( [ 'Enter', 'Tab', 'ArrowLeft', 'ArrowRight', 'Home', 'End' ].includes( e.key ) ) {
+			closeMenu();
+		}
 	}
 
 	/* Details sidebar */
@@ -1356,17 +1456,22 @@
 	}
 
 	/**
-	 * Edit the current member's reply signature.
+	 * Edit the current member's profile: the name customers see and the reply signature.
 	 */
-	async function signatureModal() {
+	async function profileModal() {
 		const me = await api( '/me' );
 		const text = me.signature.replace( /<br\s*\/?>/gi, '\n' ).replace( /<\/p>\s*<p>/gi, '\n\n' ).replace( /<[^>]+>/g, '' );
 		const tmp = document.createElement( 'textarea' );
 		tmp.innerHTML = text;
-		modal( __( 'My signature', 'communitydesk' ), `<label class="cdesk-field">${ esc( __( 'Added below your replies to customers. Not added to private notes.', 'communitydesk' ) ) }<textarea name="signature" rows="5" placeholder="${ esc( S.boot.me.name ) }">${ esc( tmp.value ) }</textarea></label>`, {
+		modal( __( 'My profile', 'communitydesk' ), `<label class="cdesk-field">${ esc( __( 'Name shown to customers', 'communitydesk' ) ) }<input type="text" name="public_name" maxlength="190" value="${ esc( me.public_name ) }" placeholder="${ esc( S.boot.me.name ) }">
+				<small class="cdesk-muted">${ esc( __( 'Used on the support page and in emails to customers, also for your earlier replies. Your team still sees your own name. Leave empty to use your own name.', 'communitydesk' ) ) }</small></label>
+			<label class="cdesk-field">${ esc( __( 'Signature', 'communitydesk' ) ) }<textarea name="signature" rows="5" placeholder="${ esc( S.boot.me.public_name ) }">${ esc( tmp.value ) }</textarea>
+				<small class="cdesk-muted">${ esc( __( 'Added below your replies to customers. Not added to private notes.', 'communitydesk' ) ) }</small></label>
+			<p><a href="${ esc( me.profile_url ) }">${ esc( __( 'Change your own name, email or password in your WordPress profile', 'communitydesk' ) ) }</a></p>`, {
 			onSubmit: async ( form ) => {
-				await api( '/me', { method: 'POST', data: { signature: form.elements.signature.value } } );
-				toast( __( 'Signature saved.', 'communitydesk' ) );
+				const saved = await api( '/me', { method: 'POST', data: { public_name: form.elements.public_name.value, signature: form.elements.signature.value } } );
+				S.boot.me.public_name = saved.public_name || S.boot.me.name;
+				toast( __( 'Profile saved.', 'communitydesk' ) );
 			},
 		} );
 	}
@@ -1452,9 +1557,7 @@
 						${ editorHtml( 'email', tpl.body, '' ) }
 						<textarea class="cdesk-code" name="body_html" rows="12" hidden></textarea>
 					</div>
-					<div class="cdesk-field"><span>${ esc( __( 'Placeholders. Click one to insert it.', 'communitydesk' ) ) }</span>
-						<div class="cdesk-placeholders">${ Object.entries( S.boot.placeholders ).map( ( [ k, d ] ) => `<button type="button" class="cdesk-ph" data-act="insert-ph" data-ph="${ esc( k ) }" title="${ esc( d ) }">${ esc( k ) }</button>` ).join( '' ) }</div>
-					</div>
+					${ placeholdersHtml( tpl.placeholders.map( ( k ) => [ k, S.boot.placeholders[ k ] ] ) ) }
 					<div class="cdesk-actions">
 						<button type="button" class="cdesk-btn cdesk-btn-primary" data-act="save-email">${ esc( __( 'Save template', 'communitydesk' ) ) }</button>
 						<button type="button" class="cdesk-btn" data-act="preview-email">${ esc( __( 'Preview', 'communitydesk' ) ) }</button>
@@ -1487,7 +1590,7 @@
 			editor.hidden = true;
 			btn.textContent = __( 'Visual editor', 'communitydesk' );
 		} else {
-			area.innerHTML = code.value;
+			area.innerHTML = withoutData( code.value );
 			code.hidden = true;
 			editor.hidden = false;
 			btn.textContent = __( 'Edit HTML', 'communitydesk' );
@@ -1495,6 +1598,12 @@
 	}
 
 	function insertPlaceholder( ph ) {
+		const canned = app.querySelector( '[data-editor="canned"] .cdesk-editor-area' );
+		if ( canned ) {
+			canned.focus();
+			document.execCommand( 'insertText', false, ph );
+			return;
+		}
 		const form = app.querySelector( '[data-region="email-form"]' );
 		const code = form.querySelector( '[name=body_html]' );
 		const subject = form.querySelector( '[name=subject]' );
@@ -1525,18 +1634,19 @@
 
 	function showCanned() {
 		const list = S.boot.canned;
-		if ( ! list.find( ( c ) => c.id === S.cannedId ) ) {
+		if ( 'new' !== S.cannedId && ! list.find( ( c ) => c.id === S.cannedId ) ) {
 			S.cannedId = list.length ? list[ 0 ].id : 'new';
 		}
 		const current = list.find( ( c ) => c.id === S.cannedId ) || { id: 'new', title: '', body: '' };
 		shell( `<div class="cdesk-page cdesk-page-wide">
-			<div class="cdesk-page-head"><div><h1>${ esc( __( 'Canned replies', 'communitydesk' ) ) }</h1><p class="cdesk-muted">${ esc( __( 'Saved answers agents can insert into a reply. You can use {requester_name}, {ticket_id}, {ticket_subject} and {agent_name}.', 'communitydesk' ) ) }</p></div>
+			<div class="cdesk-page-head"><div><h1>${ esc( __( 'Canned replies', 'communitydesk' ) ) }</h1><p class="cdesk-muted">${ esc( __( 'Saved answers agents can insert into a reply. Use placeholders to add ticket details.', 'communitydesk' ) ) }</p></div>
 				<button type="button" class="cdesk-btn cdesk-btn-primary" data-act="pick-canned" data-id="new">${ icon( 'plus', 16 ) }${ esc( __( 'New reply', 'communitydesk' ) ) }</button></div>
 			<div class="cdesk-split">
 				<nav class="cdesk-split-nav">${ list.map( ( c ) => `<button type="button" class="cdesk-split-item${ c.id === S.cannedId ? ' is-active' : '' }" data-act="pick-canned" data-id="${ esc( c.id ) }"><span>${ esc( c.title ) }</span></button>` ).join( '' ) || `<p class="cdesk-muted cdesk-pad">${ esc( __( 'No canned replies yet.', 'communitydesk' ) ) }</p>` }</nav>
 				<div class="cdesk-card cdesk-split-main" data-region="canned-form">
 					<label class="cdesk-field">${ esc( __( 'Title', 'communitydesk' ) ) }<input type="text" name="title" value="${ esc( current.title ) }"></label>
 					<div class="cdesk-field">${ esc( __( 'Reply', 'communitydesk' ) ) }${ editorHtml( 'canned', current.body, __( 'Write the reply', 'communitydesk' ) ) }</div>
+					${ placeholdersHtml( Object.entries( CANNED_PLACEHOLDERS ).map( ( [ k, p ] ) => [ k, p[ 0 ] ] ) ) }
 					<div class="cdesk-actions">
 						<button type="button" class="cdesk-btn cdesk-btn-primary" data-act="save-canned">${ esc( __( 'Save reply', 'communitydesk' ) ) }</button>
 						${ 'new' !== current.id ? `<button type="button" class="cdesk-btn cdesk-btn-danger-ghost" data-act="delete-canned">${ esc( __( 'Delete', 'communitydesk' ) ) }</button>` : '' }
@@ -1641,7 +1751,8 @@
 				__( 'Customers open tickets on the support page. They write a subject and a message, fill in any custom fields and attach files.', 'communitydesk' ),
 				[
 					__( 'Every ticket has a private link. Customers get it by email and use it to read your answers and reply.', 'communitydesk' ),
-					__( 'Logged in customers see all their tickets on the support page without links.', 'communitydesk' ),
+					__( 'Logged in customers see all their tickets on the support page without links. Tickets are matched by the email address of the account, so make sure your site verifies it.', 'communitydesk' ),
+					__( 'When you change the requester of a ticket, the old private link stops working. The new requester gets a link with your next reply.', 'communitydesk' ),
 					__( 'Visitors who lost their links use Find my tickets. They enter their email address and receive the links again.', 'communitydesk' ),
 					__( 'Replying to a notification email does not add to the ticket. Customers always reply on the support page.', 'communitydesk' ),
 					__( 'An open ticket page checks for your answers every minute, so customers see replies without reloading.', 'communitydesk' ),
@@ -1654,8 +1765,10 @@
 					__( 'Tickets to handle: open tickets assigned to you or to nobody. Start your day here.', 'communitydesk' ),
 					__( 'My open tickets: open tickets assigned to you.', 'communitydesk' ),
 					__( 'Statuses and folders: every ticket by status, plus the Archive, Spam and Trash folders.', 'communitydesk' ),
-					__( 'Ticket views: your saved filters. Add filters above the list, then click Save as view.', 'communitydesk' ),
+					__( 'Ticket views: saved filters with a name, shared with the whole team.', 'communitydesk' ),
 				],
+				__( 'To save a view, open an item in the sidebar, add as many filters as you need, pick a sort order and click Save as view. One click on its name brings all of it back. Rename or delete views with Manage.', 'communitydesk' ),
+				__( 'Sort the list by newest, oldest or priority. Priority first puts the most urgent tickets on top.', 'communitydesk' ),
 				__( 'Search looks in subjects, requester names, email addresses and messages. Select tickets with the checkboxes to change their status, assignee or priority, or to move them, all at once.', 'communitydesk' ),
 				__( 'The list updates itself. When a new ticket or reply arrives you see a notice and the counts change.', 'communitydesk' ),
 			] },
@@ -1667,9 +1780,14 @@
 					__( 'Pick the ticket status next to the send button. It is set when you send, for example Pending while you wait for the customer.', 'communitydesk' ),
 					__( 'Press Ctrl and Enter, or Cmd and Enter on a Mac, to send.', 'communitydesk' ),
 					__( 'Drop files on the reply box to attach them.', 'communitydesk' ),
-					__( 'Insert a canned reply to answer common questions quickly.', 'communitydesk' ),
+					__( 'Type # to insert a canned reply. Keep typing to filter the list, then click one or press Enter. The # is replaced with the reply.', 'communitydesk' ),
 				],
-				__( 'Your signature is added below your replies to customers, never to notes. Set it under your name at the top right, in My signature.', 'communitydesk' ),
+				__( 'Click your name at the top right and choose My profile to set the name customers see and your signature.', 'communitydesk' ),
+				[
+					__( 'Name shown to customers is used on the support page and in emails to customers, also for your earlier replies. Your team still sees your own name.', 'communitydesk' ),
+					__( 'You can add your position to your signature, for example Founder or Billing manager.', 'communitydesk' ),
+					__( 'Your signature is added below your replies to customers, never to notes.', 'communitydesk' ),
+				],
 			] },
 			{ id: 'details', title: __( 'Assigning and organizing tickets', 'communitydesk' ), body: [
 				__( 'The sidebar of a ticket holds its details. Every change is saved at once and written to the ticket history.', 'communitydesk' ),
@@ -1678,7 +1796,7 @@
 					__( 'Priority, tags and custom fields help you sort and filter.', 'communitydesk' ),
 					__( 'Followers are teammates who get emails about the ticket.', 'communitydesk' ),
 					__( 'CC adds other people to your replies.', 'communitydesk' ),
-					__( 'Merge joins a duplicate into this ticket. The duplicate moves to the trash.', 'communitydesk' ),
+					__( 'Merge moves this ticket into another one you pick. This ticket goes to the trash.', 'communitydesk' ),
 				],
 				__( 'The sidebar also lists other tickets from the same customer.', 'communitydesk' ),
 			] },
@@ -1700,14 +1818,31 @@
 					__( 'Removing a member keeps their WordPress account, unassigns their tickets and revokes their AI agent.', 'communitydesk' ),
 				],
 			] },
+			{ id: 'priority', title: __( 'Priority by user role', 'communitydesk' ), admin: true, body: [
+				__( 'Give some customers a higher priority through their WordPress role, for example a VIP or member role. Choose a priority for each role in Settings, under Priority by user role.', 'communitydesk' ),
+				[
+					__( 'The rule applies to new tickets when the email address belongs to a WordPress user with that role.', 'communitydesk' ),
+					__( 'With several roles the highest priority wins. Guests and roles without a rule get Medium.', 'communitydesk' ),
+					__( 'The ticket history says which role set the priority. Customers do not see it.', 'communitydesk' ),
+					__( 'A priority chosen by an agent is always kept.', 'communitydesk' ),
+				],
+				__( 'Visitors type their own email address on the form, so the priority is a hint and not proof of who wrote.', 'communitydesk' ),
+			] },
 			{ id: 'emails', title: __( 'Email templates', 'communitydesk' ), admin: true, body: [
 				__( 'The Email templates screen lists every email the help desk sends. Turn each one on or off, change its subject and body, preview it and send yourself a test.', 'communitydesk' ),
-				__( 'Placeholders such as {requester_name}, {ticket_subject} and {ticket_link} are replaced with the real values. The list of placeholders is next to the editor.', 'communitydesk' ),
+				__( 'Placeholders such as {requester_name} and {ticket_subject} are replaced with the real values. The ones that work in a template are listed below its editor, and all of them under Placeholders in these docs.', 'communitydesk' ),
 				__( 'Customers get the new ticket confirmation, agent replies, the solved email and their ticket links. The team gets new ticket, customer reply, assignment and private note emails.', 'communitydesk' ),
 			] },
 			{ id: 'canned', title: __( 'Canned replies and custom fields', 'communitydesk' ), admin: true, body: [
-				__( 'Canned replies are saved answers agents insert while replying. They can use {requester_name}, {ticket_id}, {ticket_subject} and {agent_name}.', 'communitydesk' ),
+				__( 'Canned replies are saved answers agents insert while replying. They can use placeholders, listed below the editor.', 'communitydesk' ),
 				__( 'Custom fields add your own information to tickets, such as an order number or a plan. Show a field on the support form to ask customers for it, and make it required if you need it.', 'communitydesk' ),
+			] },
+			{ id: 'placeholders', title: __( 'Placeholders', 'communitydesk' ), admin: true, body: [
+				__( 'Placeholders are variables that are replaced with real values. They work in the subject and body of email templates, and in canned replies. They do not work in signatures, the email footer or text you type into a reply yourself.', 'communitydesk' ),
+				__( 'In canned replies, filled in when an agent inserts the reply:', 'communitydesk' ),
+				Object.entries( CANNED_PLACEHOLDERS ).map( ( [ k, p ] ) => k + ': ' + p[ 0 ] ),
+				__( 'In email templates, filled in when the email is sent. Not every one has a value in every email, so each template lists its own below the editor:', 'communitydesk' ),
+				Object.entries( S.boot.placeholders || {} ).map( ( [ k, d ] ) => k + ': ' + d ),
 			] },
 			{ id: 'attachments', title: __( 'Attachments', 'communitydesk' ), body: [
 				__( 'Customers and agents can attach up to 10 files to a message. Files are stored with random names that cannot be guessed.', 'communitydesk' ),
@@ -1827,6 +1962,9 @@
 					<label class="cdesk-field">${ esc( __( 'Tickets per page', 'communitydesk' ) ) }<input type="number" name="per_page" min="5" max="100" value="${ esc( s.per_page ) }"></label>
 					<label class="cdesk-field">${ esc( __( 'Max attachment size for agents in MB', 'communitydesk' ) ) }<input type="number" name="max_upload_mb" min="1" max="50" value="${ esc( s.max_upload_mb ) }"></label>
 				</div>
+				<h2>${ esc( __( 'Priority by user role', 'communitydesk' ) ) }</h2>
+				<p class="cdesk-muted">${ esc( __( 'New tickets start with the priority of the customer\'s WordPress role. With several roles the highest priority wins. Agents can change it on any ticket.', 'communitydesk' ) ) }</p>
+				<div class="cdesk-grid-2">${ Object.entries( S.boot.roles ).map( ( [ role, name ] ) => `<label class="cdesk-field">${ esc( name ) }<select data-role="${ esc( role ) }">${ options( { '': __( 'No rule', 'communitydesk' ), ...S.boot.priorities }, s.role_priorities[ role ] || '' ) }</select></label>` ).join( '' ) }</div>
 				<h2>${ esc( __( 'Branding', 'communitydesk' ) ) }</h2>
 				<p class="cdesk-muted">${ esc( __( 'White label the help desk for your business or your clients. Leave a field empty to keep the default.', 'communitydesk' ) ) }</p>
 				<div class="cdesk-logo-field">
@@ -1865,6 +2003,7 @@
 				notify_agents: f.notify_agents.checked ? 1 : 0,
 				portal_page: Number( f.portal_page.value ),
 				default_team: f.default_team.value,
+				role_priorities: Object.fromEntries( Array.from( e.target.querySelectorAll( '[data-role]' ), ( el ) => [ el.dataset.role, el.value ] ) ),
 				per_page: Number( f.per_page.value ),
 				max_upload_mb: Number( f.max_upload_mb.value ),
 				portal_uploads: f.portal_uploads.checked ? 1 : 0,
@@ -1911,6 +2050,10 @@
 			S.sideOpen = false;
 			S.list.view = el.dataset.view;
 			S.list.filters = [];
+			const saved = S.boot.views.find( ( v ) => 'view:' + v.id === S.list.view );
+			if ( saved ) {
+				S.list.order = saved.order || 'desc';
+			}
 			S.list.selected.clear();
 			S.list.data = null;
 			if ( 'list' !== S.route.name ) {
@@ -2001,7 +2144,7 @@
 			renderTicketParts();
 		},
 		'me-menu': ( el ) => menu( el, [
-			{ label: __( 'My signature', 'communitydesk' ), icon: 'pencil', onClick: () => run( signatureModal ) },
+			{ label: __( 'My profile', 'communitydesk' ), icon: 'pencil', onClick: () => run( profileModal ) },
 			{ label: __( 'AI agent connection', 'communitydesk' ), icon: 'link', onClick: () => run( mcpModal ) },
 		] ),
 		'mcp-setup': () => run( mcpModal ),
@@ -2228,6 +2371,9 @@
 		}
 	} );
 
+	app.addEventListener( 'input', ( e ) => e.target.closest( '[data-editor="reply"]' ) && hashMenu() );
+	app.addEventListener( 'keydown', ( e ) => e.target.closest( '[data-editor="reply"]' ) && hashKeys( e ) );
+
 	app.addEventListener( 'focusin', ( e ) => {
 		if ( e.target.closest( '[data-region="email-form"]' ) && e.target.matches( 'input[name=subject], textarea' ) ) {
 			S.lastEmailFocus = e.target;
@@ -2239,7 +2385,10 @@
 	app.addEventListener( 'change', ( e ) => {
 		const el = e.target;
 		const input = el.dataset.input;
-		if ( 'filter-value' === input ) {
+		if ( 'sort' === input ) {
+			S.list.order = el.value;
+			refreshList();
+		} else if ( 'filter-value' === input ) {
 			S.list.filters[ Number( el.dataset.index ) ].value = el.value.trim();
 			refreshList();
 		} else if ( 'select-row' === input ) {

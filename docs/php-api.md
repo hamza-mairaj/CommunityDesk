@@ -68,7 +68,7 @@ Creates a ticket and sends the same emails as a ticket from the support page. Au
 | `subject` | string | Required |
 | `message` | string | First message, HTML |
 | `name` | string | Requester name |
-| `priority` | string | Default `medium` |
+| `priority` | string | Default from the user role rules in Settings, otherwise `medium` |
 | `status` | string | Default `open` |
 | `source` | string | Default `portal`. Register your own with `communitydesk_sources` |
 | `agent_id` | int | Assigned agent, must be a help desk member |
@@ -238,7 +238,7 @@ communitydesk_send_template( 'myaddon_follow_up', $ticket_id, array(), array( '{
 | --- | --- |
 | `communitydesk_is_agent( $user_id = null )` | Whether the user is a help desk member. `null` means the current user |
 | `communitydesk_is_admin( $user_id = null )` | Whether the user is a help desk admin |
-| `communitydesk_get_agents()` | Members with `id`, `name`, `email`, `initials`, `color`, `role`, `teams`, `auto_assign` |
+| `communitydesk_get_agents()` | Members with `id`, `name`, `public_name` (the name customers see), `email`, `initials`, `color`, `role`, `teams`, `auto_assign` |
 | `communitydesk_get_statuses()` | Status labels keyed by status |
 | `communitydesk_get_priorities()` | Priority labels keyed by priority |
 | `communitydesk_get_setting( $key, $default = null )` | One general setting |

@@ -29,6 +29,7 @@ foreach ( get_users( array( 'capability' => 'cdesk_agent' ) ) as $cdesk_user ) {
 delete_metadata( 'user', 0, 'cdesk_auto_assign', '', true );
 delete_metadata( 'user', 0, 'cdesk_mcp', '', true );
 delete_metadata( 'user', 0, 'cdesk_signature', '', true );
+delete_metadata( 'user', 0, 'cdesk_public_name', '', true );
 delete_option( 'cdesk_auto_assign_last' );
 // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 $wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE '\_transient\_cdesk\_rl\_%' OR option_name LIKE '\_transient\_timeout\_cdesk\_rl\_%'" );

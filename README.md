@@ -1,7 +1,7 @@
 # CommunityDesk: free open source help desk plugin for WordPress
 
 [![WordPress.org plugin page](https://img.shields.io/badge/WordPress.org-plugin%20page-21759b?logo=wordpress&logoColor=white)](https://wordpress.org/plugins/communitydesk/)
-![Version 1.2.2](https://img.shields.io/badge/version-1.2.2-2563eb)
+![Version 1.3.0](https://img.shields.io/badge/version-1.3.0-2563eb)
 ![WordPress 6.0+](https://img.shields.io/badge/WordPress-6.0%2B-21759b)
 ![PHP 7.4+](https://img.shields.io/badge/PHP-7.4%2B-777bb4)
 ![License GPLv2 or later](https://img.shields.io/badge/license-GPLv2%2B-16a34a)
@@ -25,6 +25,7 @@ CommunityDesk is a support ticket system that runs inside your own WordPress sit
 * [For developers](#for-developers)
 * [Security](#security)
 * [Limitations](#limitations)
+* [Contributing](#contributing)
 * [Changelog](#changelog)
 * [License](#license)
 
@@ -52,7 +53,8 @@ If you have been looking at hosted help desks such as Zendesk, Freshdesk or Help
 ### Ticket management
 
 * Ticket list with views: tickets to handle, my open tickets, every status, and the Archive, Spam and Trash folders.
-* Filters by agent, status, priority, team, tag, language, rating, attachments and dates, saved as your own views.
+* Filters by agent, status, priority, team, tag, language, rating, attachments and dates. Save any combination with its sort order as a named view.
+* Priority by user role, so tickets from VIP customers or members start higher, and a Priority first sort.
 * Search across subjects, requesters and message text.
 * Bulk actions to change status, assignee or priority, or move tickets between folders.
 * Statuses Open, Pending, On hold, Solved and Closed. A customer reply reopens a solved ticket.
@@ -64,8 +66,9 @@ If you have been looking at hosted help desks such as Zendesk, Freshdesk or Help
 
 * Rich text editor with images, links, lists and code.
 * Private notes for the team, shown in a different color.
-* Canned replies with placeholders such as `{requester_name}` and `{ticket_id}`.
+* Canned replies with placeholders: `{requester_name}`, `{requester_email}`, `{ticket_id}`, `{ticket_subject}` and `{agent_name}`. Type `#` in the reply box to insert one.
 * A personal signature for every team member, added to replies and never to notes.
+* Every team member can choose the name customers see, separate from their WordPress name.
 * Drop a file on the reply box to attach it. Press Ctrl and Enter, or Cmd and Enter, to send.
 * Set the ticket status in the same click as sending the reply.
 
@@ -233,6 +236,7 @@ add_action( 'communitydesk_loaded', function () {
 | `communitydesk_extra_fields` | Ticket fields stored by add-ons |
 | `communitydesk_settings` | Settings as read by the plugin |
 | `communitydesk_auto_assign_pool`, `communitydesk_auto_assign_agent` | Who gets new tickets |
+| `communitydesk_requester_priority` | Priority of new tickets |
 | `communitydesk_email_definitions`, `communitydesk_email_placeholders`, `communitydesk_email_vars` | Email templates and their placeholders |
 | `communitydesk_email_html`, `communitydesk_email` | The final email, or cancel it |
 | `communitydesk_portal_ticket_data` | Tickets created on the support page, with validation |
@@ -275,9 +279,11 @@ Force a brand for client sites with the `communitydesk_settings` and `communityd
 ## Security
 
 * Every database query that takes a value uses `$wpdb->prepare()`. Output is escaped, and message HTML is cleaned with `wp_kses_post` when saved and when shown.
-* Admin routes check capabilities and the REST nonce. Support page routes check a random private token per ticket with `hash_equals`, and new tickets are limited to 10 per hour per visitor.
+* Admin routes check capabilities and the REST nonce. Support page routes check a random private token per ticket with `hash_equals`, and tickets, replies and ratings share a limit of 10 per hour per visitor.
 * AI agent tokens are random, shown once and stored as a keyed hash. An AI agent cannot create or manage connections, and loses access as soon as its connection is revoked or its member leaves the team.
-* Attachments get random file names, only allowed types are accepted, and files are deleted with their ticket.
+* Attachments get random file names, only allowed types are accepted, types that can hold scripts cannot be allowed for customers in the settings, and files are deleted with their ticket.
+* The private link of a ticket is only sent by email, and changes when the requester changes.
+* Logged in customers see the tickets of their account's email address. The plugin does not verify that address, so your site should, both at signup and when it changes.
 * Ticket pages tell search engines not to index them and send no referrer, so private links do not leak.
 
 Found a security issue? Please report it privately through the repository's Security tab instead of a public issue.
@@ -288,6 +294,10 @@ Found a security issue? Please report it privately through the repository's Secu
 * **No live chat.** CommunityDesk is a ticket system.
 * **AI agents connect with a token, not OAuth.** Connectors that require OAuth, such as custom connectors on claude.ai, cannot connect yet.
 * **Email goes out through WordPress.** Delivery depends on your host or SMTP plugin.
+
+## Contributing
+
+Bug reports, ideas, translations and code are welcome. Open an issue or a pull request. The plugin has PHP and JavaScript tests, see [tests/README.md](tests/README.md) for how to run them. A bug fix comes with a test that fails without it.
 
 ## Other products
 
