@@ -2,6 +2,12 @@
 
 All notable changes to CommunityDesk. Versions follow [Semantic Versioning](https://semver.org).
 
+## 1.3.1
+
+* Replies and new tickets that an AI agent writes to a customer are drafts first. They are sent after you confirm the exact text.
+* Setup for Codex and OpenCode in the docs.
+* The readme covers every feature.
+
 ## 1.3.0
 
 * Priority by user role. New tickets start with the priority you set for the customer's WordPress role.

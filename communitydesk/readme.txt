@@ -1,20 +1,26 @@
-=== CommunityDesk: Help Desk and Support Ticket System ===
+=== CommunityDesk: Help Desk and Support Ticket System with AI Agents MCP Support ===
 Contributors: thevisionofhamza
 Tags: help desk, helpdesk, support ticket, customer support, ticketing
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.3.0
+Stable tag: 1.3.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Free help desk and support ticket system for WordPress. Customer portal, team inbox, canned replies, email templates and AI agents over MCP.
+Free help desk and support ticket system. Answer tickets in WordPress or from AI agents like Claude Code, Cursor and Codex over MCP.
 
 == Description ==
 
 CommunityDesk turns your WordPress site into a help desk. Customers open and follow support tickets on a page of your site. Your team answers them in a fast inbox inside wp-admin. Every ticket, message and file stays in your own WordPress site, so there is no separate service to sign up for and no monthly bill per agent.
 
 **CommunityDesk is completely free.** There is no pro version, no paid add-on and no upsell, now or later. It is a gift to the WordPress community.
+
+= Answer tickets from your AI agent =
+
+You no longer have to switch to the WordPress admin to answer a ticket. Connect the AI agent you already use, such as Claude Code, Cursor, Codex or OpenCode, and work on tickets from there. Ask it to list what needs an answer, sum up a long conversation or write a reply.
+
+**You approve before anything is sent.** When your AI agent writes a reply, CommunityDesk does not send it. It gives back a draft, and the agent is told to show it to you. Once you confirm, that exact text is sent to the customer. If the text changes, it becomes a new draft.
 
 = Who it is for =
 
@@ -29,21 +35,24 @@ Add the `[communitydesk]` shortcode to a page. A Support page with the shortcode
 * Guests open tickets without an account. Each ticket has a private link that is emailed to the customer. They can ask for their links again by email.
 * Logged in customers see all their tickets with Active, Resolved and All tabs and a search box.
 * Customers reply, attach files, mark a ticket solved and rate the support they received.
+* An open ticket page checks for new answers on its own, so customers see replies without reloading.
 * Add your own fields to the form, such as an order number or a plan, and mark them required.
 * Choose which file types customers may upload, how many files per message and the size limit.
 * Shortcode options: `view="new"`, `view="tickets"` or `view="find"` choose the first screen, and `nav="no"` hides the tabs.
 
 = Ticket inbox for your team =
 
+* Open tickets for customers yourself, for example after a phone call, and send the first message as your reply.
 * Views for tickets to handle, your open tickets, every status, and folders for Archive, Spam and Trash.
-* Filters by agent, status, priority, team, tag, language, rating, attachments and dates. Save any combination with its sort order as a named view.
+* Filters by agent, status, priority, team, tag, language, rating, attachments and dates. Save any combination with its sort order as a named view that the whole team can use.
 * Priority by user role, so tickets from VIP customers or members start higher, and a Priority first sort.
 * Search across subjects, requesters and message text.
 * Bulk actions to change status, assignee or priority, or move tickets to another folder.
 * Statuses Open, Pending, On hold, Solved and Closed. A customer reply reopens a solved ticket.
 * Priorities, tags, followers, CC, custom fields and a full history of every change.
-* Merge duplicate tickets and see other tickets from the same customer.
-* New tickets and replies appear in the admin on their own, with a notice. No need to refresh.
+* Merge duplicate tickets, see other tickets from the same customer and find similar ones.
+* Change the requester of a ticket. The old private link stops working.
+* New tickets and replies appear in the admin on their own, with a notice and a count in the browser tab. No need to refresh.
 
 = Replies and notes =
 
@@ -52,23 +61,25 @@ Add the `[communitydesk]` shortcode to a page. A Support page with the shortcode
 * Canned replies with placeholders such as the customer name and the ticket ID. Type # in the reply box to insert one.
 * A personal signature for every team member, added to their replies.
 * Every team member can choose the name customers see, separate from their WordPress name.
-* Drag and drop attachments, and set the ticket status in the same click as sending the reply.
+* Drag and drop attachments, and set the ticket status in the same click as sending the reply. Press Ctrl and Enter, or Cmd and Enter, to send.
 
 = Team, teams and auto assign =
 
 * Two roles. Agents work on tickets. Admins also manage the team, templates and settings. A help desk role does not change a person's WordPress role.
-* Group members into teams, each with its own notification email.
+* Group members into teams. New ticket emails go to the members of the ticket's team.
+* Assignees and followers get an email about customer replies and private notes.
 * Auto assign shares new tickets in turn between the members who have it switched on.
 
 = Email templates =
 
-Eight editable emails: new ticket confirmation, agent reply, ticket solved, ticket links, new ticket notification, customer reply notification, ticket assigned and private note. Turn each one on or off, edit the subject and body, preview it and send yourself a test.
+Eight editable emails: new ticket confirmation, agent reply, ticket solved, ticket links, new ticket notification, customer reply notification, ticket assigned and private note. Turn each one on or off, edit the subject and body, preview it and send yourself a test. Every template lists the placeholders that work in it. Set the sender name and address in Settings.
 
 = AI agents over MCP =
 
-CommunityDesk includes a [Model Context Protocol](https://modelcontextprotocol.io) server. Each team member can connect their own AI agent, such as Claude Code or Cursor, with a personal token.
+CommunityDesk includes a [Model Context Protocol](https://modelcontextprotocol.io) server. Each team member can connect their own AI agent, such as Claude Code, Cursor, Codex, OpenCode or any other client that supports MCP servers with a token.
 
 * The agent works on tickets as that member. It can search, read, reply to, update, create and merge tickets.
+* Replies to customers are drafts first and go out after you confirm them. Private notes are saved right away.
 * It cannot manage members, teams, settings or email templates. Those stay with people.
 * Members create and revoke their own connection. Admins see every connection on the Team screen and can revoke any of them.
 * Tokens are shown once and stored as a hash.
@@ -76,7 +87,14 @@ CommunityDesk includes a [Model Context Protocol](https://modelcontextprotocol.i
 
 = White label =
 
-Use your own logo, accent color, product name, admin menu label and icon, and email footer. Rename the plugin in the plugins list and hide its author. Good for client sites.
+Use your own logo, accent color, product name, admin menu label and icon, and email footer. Rename the plugin in the plugins list and hide its author. The logo can also show on the support page and in emails. Good for client sites.
+
+= Security =
+
+* Every ticket has a random private link that is only sent by email.
+* Attachments get random file names, and their folders cannot be listed.
+* The public form has a hidden spam trap and an hourly limit per visitor.
+* Ticket pages stay out of search engines, and private links are not passed on to other sites.
 
 = Built in guide =
 
@@ -152,6 +170,10 @@ Attachments are stored in `wp-content/uploads/communitydesk` with random file na
 
 Yes. Click your name at the top right of the help desk and choose AI agent connection. You get a personal token for the built in MCP server. The agent can work on tickets as you but cannot manage members, teams or settings. AI agents that require OAuth cannot connect yet.
 
+= Can my AI agent send a reply without asking me? =
+
+The plugin never sends a reply on the first request. It returns a draft with a code that only fits that exact text, and tells the AI agent to show you the draft and wait for your approval. Your AI client is what asks you, so keep its own permission prompts switched on if you want a second check.
+
 = Can I white label it for my clients? =
 
 Yes. Under Settings you can set your own logo, accent color, product name, menu label and icon, and email footer.
@@ -182,6 +204,10 @@ Open an issue or a pull request on [GitHub](https://github.com/hamza-mairaj/Comm
 10. The help desk on a phone.
 
 == Changelog ==
+
+= 1.3.1 =
+* Replies and new tickets that an AI agent writes to a customer are drafts first. They are sent after you confirm the exact text.
+* The readme covers every feature.
 
 = 1.3.0 =
 * Priority by user role. New tickets start with the priority you set for the customer's WordPress role.
@@ -226,6 +252,9 @@ Open an issue or a pull request on [GitHub](https://github.com/hamza-mairaj/Comm
 * First release.
 
 == Upgrade Notice ==
+
+= 1.3.1 =
+AI agents now show you a draft before a reply is sent to a customer.
 
 = 1.3.0 =
 Security fixes for private ticket links, message content and attachments. Please update.

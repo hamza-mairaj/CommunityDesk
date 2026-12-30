@@ -258,7 +258,7 @@ class Mcp {
 			),
 			'instructions'    => sprintf(
 				/* translators: 1: product name, 2: member name, 3: role */
-				__( 'You are connected to %1$s, a CommunityDesk help desk, as %2$s (%3$s). Call get_help_desk_info first to learn the statuses, priorities, teams and agents. Tickets are referenced by id or by their six character key. Replies with type reply are emailed to the customer, notes are private to the team.', 'communitydesk' ),
+				__( 'You are connected to %1$s, a CommunityDesk help desk, as %2$s (%3$s). Call get_help_desk_info first to learn the statuses, priorities, teams and agents. Tickets are referenced by id or by their six character key. Replies with type reply are emailed to the customer, notes are private to the team. Never send a message to a customer before the user has seen the draft and approved it.', 'communitydesk' ),
 				Branding::product_name(),
 				$user->display_name,
 				current_user_can( Team::CAP_ADMIN ) ? __( 'help desk admin', 'communitydesk' ) : __( 'agent', 'communitydesk' )
@@ -333,6 +333,10 @@ class Mcp {
 		$ticket = array(
 			'type'        => array( 'integer', 'string' ),
 			'description' => 'Ticket id, or its six character key such as X8BVXN.',
+		);
+		$code   = array(
+			'type'        => 'string',
+			'description' => 'The code you got with the draft. Only pass it after the user saw this exact text and approved it.',
 		);
 		$tools  = array(
 			array(
@@ -433,7 +437,7 @@ class Mcp {
 			),
 			array(
 				'name'        => 'reply_to_ticket',
-				'description' => 'Reply to the customer (emailed to them) or add a private note for the team. Body is HTML or plain text.',
+				'description' => 'Reply to the customer (emailed to them) or add a private note for the team. Body is HTML or plain text. A reply is not sent on the first call, you get a draft and a draft_code. Show the draft to the user, and call again with the draft_code only after they approve it. Notes are saved at once.',
 				'inputSchema' => array(
 					'type'       => 'object',
 					'properties' => array(
@@ -447,6 +451,7 @@ class Mcp {
 							'type'        => 'string',
 							'description' => 'Status to set afterwards, for example pending to wait for the customer or solved.',
 						),
+						'draft_code' => $code,
 					),
 					'required'   => array( 'ticket', 'body', 'type' ),
 				),
@@ -456,6 +461,12 @@ class Mcp {
 						return $id;
 					}
 					$body = (string) ( $args['body'] ?? '' );
+					if ( 'note' !== ( $args['type'] ?? '' ) ) {
+						$draft = $this->draft( $args, array( 'ticket' => $id, 'body' => $body, 'status' => (string) ( $args['status'] ?? '' ) ) );
+						if ( $draft ) {
+							return $draft;
+						}
+					}
 					if ( wp_strip_all_tags( $body ) === $body ) {
 						$body = Util::text_to_html( $body );
 					}
@@ -496,7 +507,7 @@ class Mcp {
 			),
 			array(
 				'name'        => 'create_ticket',
-				'description' => 'Open a ticket for a customer. With as_agent true, the message is sent to the customer as your first reply.',
+				'description' => 'Open a ticket for a customer. With as_agent true, the message is sent to the customer as your first reply. Then nothing is created on the first call, you get a draft and a draft_code. Show the draft to the user, and call again with the draft_code only after they approve it.',
 				'inputSchema' => array(
 					'type'       => 'object',
 					'properties' => array(
@@ -509,10 +520,24 @@ class Mcp {
 						'agent_id' => array( 'type' => 'integer' ),
 						'team_id'  => array( 'type' => 'string' ),
 						'as_agent' => array( 'type' => 'boolean' ),
+						'draft_code' => $code,
 					),
 					'required'   => array( 'email', 'subject', 'message' ),
 				),
 				'handler'     => function ( $args ) {
+					if ( ! empty( $args['as_agent'] ) ) {
+						$draft = $this->draft(
+							$args,
+							array(
+								'email'   => (string) ( $args['email'] ?? '' ),
+								'subject' => (string) ( $args['subject'] ?? '' ),
+								'body'    => (string) ( $args['message'] ?? '' ),
+							)
+						);
+						if ( $draft ) {
+							return $draft;
+						}
+					}
 					return $this->api( 'POST', '/tickets', $args );
 				},
 			),
@@ -568,7 +593,11 @@ class Mcp {
 					if ( ! preg_match( '#^/(counts|activity|tickets|tickets/bulk|tickets/\d+)$#i', $path ) ) {
 						return new \WP_Error( 'cdesk_mcp_path', 'This route is not available to AI agents.' );
 					}
-					return $this->api( strtoupper( (string) ( $args['method'] ?? 'GET' ) ), $path, (array) ( $args['body'] ?? array() ) );
+					$method = strtoupper( (string) ( $args['method'] ?? 'GET' ) );
+					if ( 'GET' !== $method && 0 === strcasecmp( '/tickets', $path ) ) {
+						return new \WP_Error( 'cdesk_mcp_path', 'Use the create_ticket tool to open a ticket.' );
+					}
+					return $this->api( $method, $path, (array) ( $args['body'] ?? array() ) );
 				},
 			),
 		);
@@ -581,6 +610,27 @@ class Mcp {
 		 * @param array $tools Tools.
 		 */
 		return (array) apply_filters( 'communitydesk_mcp_tools', $tools );
+	}
+
+	/**
+	 * Messages to customers are sent in two steps. The first call returns a draft for the user
+	 * to approve. The second call sends it, with a code that only fits this exact message.
+	 *
+	 * @param array $args    Tool arguments, draft_code confirms a draft.
+	 * @param array $message Everything the user approves.
+	 * @return array|null The draft, null when it is confirmed.
+	 */
+	private function draft( $args, $message ) {
+		$code = substr( self::hash( 'draft|' . get_current_user_id() . '|' . wp_json_encode( $message ) ), 0, 16 );
+		if ( hash_equals( $code, (string) ( $args['draft_code'] ?? '' ) ) ) {
+			return null;
+		}
+		return array(
+			'sent'       => false,
+			'draft'      => $message,
+			'draft_code' => $code,
+			'next'       => 'Nothing was sent. Show this draft to the user and ask if it can be sent. If they approve, call the tool again with the same arguments and this draft_code. If they want changes, call it with the new text to get a new draft.',
+		);
 	}
 
 	/**

@@ -1,7 +1,7 @@
-# CommunityDesk: free open source help desk plugin for WordPress
+# CommunityDesk: free open source help desk plugin for WordPress with AI agents MCP support
 
 [![WordPress.org plugin page](https://img.shields.io/badge/WordPress.org-plugin%20page-21759b?logo=wordpress&logoColor=white)](https://wordpress.org/plugins/communitydesk/)
-![Version 1.3.0](https://img.shields.io/badge/version-1.3.0-2563eb)
+![Version 1.3.1](https://img.shields.io/badge/version-1.3.1-2563eb)
 ![WordPress 6.0+](https://img.shields.io/badge/WordPress-6.0%2B-21759b)
 ![PHP 7.4+](https://img.shields.io/badge/PHP-7.4%2B-777bb4)
 ![License GPLv2 or later](https://img.shields.io/badge/license-GPLv2%2B-16a34a)
@@ -15,8 +15,15 @@ CommunityDesk is a support ticket system that runs inside your own WordPress sit
 
 ![CommunityDesk ticket list in the WordPress admin](docs/screenshots/ticket-list.png)
 
+## Answer tickets from your AI agent
+
+You no longer have to switch to the WordPress admin to answer a ticket. Connect the AI agent you already use, such as Claude Code, Cursor, Codex or OpenCode, and work on tickets from there. Ask it to list what needs an answer, sum up a long conversation or write a reply.
+
+**You approve before anything is sent.** When your AI agent writes a reply, CommunityDesk does not send it. It gives back a draft, and the agent is told to show it to you. Once you confirm, that exact text is sent to the customer. If the text changes, it becomes a new draft. [Connect your AI agent](#connect-your-ai-agent-with-mcp).
+
 ## Contents
 
+* [Answer tickets from your AI agent](#answer-tickets-from-your-ai-agent)
 * [Who it is for](#who-it-is-for)
 * [Features](#features)
 * [Screenshots](#screenshots)
@@ -52,14 +59,16 @@ If you have been looking at hosted help desks such as Zendesk, Freshdesk or Help
 
 ### Ticket management
 
+* Open tickets for customers yourself, for example after a phone call, and send the first message as your reply.
 * Ticket list with views: tickets to handle, my open tickets, every status, and the Archive, Spam and Trash folders.
-* Filters by agent, status, priority, team, tag, language, rating, attachments and dates. Save any combination with its sort order as a named view.
+* Filters by agent, status, priority, team, tag, language, rating, attachments and dates. Save any combination with its sort order as a named view that the whole team can use.
 * Priority by user role, so tickets from VIP customers or members start higher, and a Priority first sort.
 * Search across subjects, requesters and message text.
 * Bulk actions to change status, assignee or priority, or move tickets between folders.
 * Statuses Open, Pending, On hold, Solved and Closed. A customer reply reopens a solved ticket.
 * Priorities, tags, followers, CC, custom fields and a full history of every change.
-* Merge duplicate tickets, and see other tickets from the same customer.
+* Merge duplicate tickets, see other tickets from the same customer and find similar ones.
+* Change the requester of a ticket. The old private link stops working.
 * Step through the list with previous and next buttons on the ticket screen.
 
 ### Replies
@@ -75,24 +84,27 @@ If you have been looking at hosted help desks such as Zendesk, Freshdesk or Help
 ### Team
 
 * Two roles. **Agents** work on tickets. **Admins** also manage the team, templates and settings. Giving someone a help desk role does not change their WordPress role.
-* Teams, each with its own notification email.
+* Teams. New ticket emails go to the members of the ticket's team.
+* Assignees and followers get an email about customer replies and private notes.
 * Round robin auto assign shares new tickets in turn between the members who have it on.
 
 ### Email templates
 
 * Eight editable templates: new ticket confirmation, agent reply, ticket solved, ticket links, new ticket notification, customer reply notification, ticket assigned and private note.
 * Turn each one on or off, edit the subject and body, preview it and send yourself a test.
-* Placeholders for ticket, customer, agent and link details.
+* Placeholders for ticket, customer, agent and link details. Every template lists the ones that work in it.
+* Set the sender name and address in Settings.
 
 ### Live updates
 
-* The admin checks for new tickets and replies every 30 seconds while it is visible. A notice appears, and the list or the open ticket refreshes on its own.
+* The admin checks for new tickets and replies every 30 seconds while it is visible. A notice and a count in the browser tab appear, and the list or the open ticket refreshes on its own.
 * Checks slow down while the tab is hidden and stop after an hour, so an idle tab does not keep loading your server.
 
 ### AI agents over MCP
 
-* A built in [Model Context Protocol](https://modelcontextprotocol.io) server lets each team member connect their own AI agent, such as Claude Code or Cursor.
+* A built in [Model Context Protocol](https://modelcontextprotocol.io) server lets each team member connect their own AI agent, such as Claude Code, Cursor, Codex or OpenCode.
 * The agent works on tickets as that member. It can search, read, reply to, update, create and merge tickets. It cannot manage members, teams or settings.
+* Replies to customers are drafts first and go out after you confirm them. Private notes are saved right away.
 * Each member creates and revokes their own connection. Admins see every connection on the Team screen, with the client name and when it was last used, and can revoke it there.
 * Messages written through MCP carry an **AI agent** label in the admin. Customers do not see it.
 
@@ -179,6 +191,31 @@ Clients with a JSON config use:
     "communitydesk": {
       "url": "https://example.com/wp-json/communitydesk/v1/mcp",
       "headers": { "Authorization": "Bearer YOUR_TOKEN" }
+    }
+  }
+}
+```
+
+Codex, in `~/.codex/config.toml`, with the token in the environment variable `COMMUNITYDESK_TOKEN`:
+
+```toml
+[mcp_servers.communitydesk]
+url = "https://example.com/wp-json/communitydesk/v1/mcp"
+bearer_token_env_var = "COMMUNITYDESK_TOKEN"
+```
+
+OpenCode, in `opencode.jsonc`, with the same environment variable:
+
+```json
+{
+  "mcp": {
+    "servers": {
+      "communitydesk": {
+        "type": "remote",
+        "url": "https://example.com/wp-json/communitydesk/v1/mcp",
+        "oauth": false,
+        "headers": { "Authorization": "Bearer {env:COMMUNITYDESK_TOKEN}" }
+      }
     }
   }
 }
@@ -284,6 +321,7 @@ Force a brand for client sites with the `communitydesk_settings` and `communityd
 * Attachments get random file names, only allowed types are accepted, types that can hold scripts cannot be allowed for customers in the settings, and files are deleted with their ticket.
 * The private link of a ticket is only sent by email, and changes when the requester changes.
 * Logged in customers see the tickets of their account's email address. The plugin does not verify that address, so your site should, both at signup and when it changes.
+* The public form has a hidden spam trap field.
 * Ticket pages tell search engines not to index them and send no referrer, so private links do not leak.
 
 Found a security issue? Please report it privately through the repository's Security tab instead of a public issue.

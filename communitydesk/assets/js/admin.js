@@ -1396,7 +1396,7 @@
 	async function mcpModal() {
 		const info = await api( '/me/mcp' );
 		let token = null;
-		const intro = `<p class="cdesk-muted">${ esc( __( 'Connect your own AI agent, such as Claude Code or Cursor, over MCP. It works on tickets as you: it can read, reply to, update, create and merge them. It cannot manage members, teams or settings.', 'communitydesk' ) ) }</p>`;
+		const intro = `<p class="cdesk-muted">${ esc( __( 'Connect your own AI agent, such as Claude Code, Cursor, Codex or OpenCode, over MCP. It works on tickets as you: it can read, reply to, update, create and merge them. It cannot manage members, teams or settings.', 'communitydesk' ) ) }</p>`;
 		const body = () => {
 			if ( token ) {
 				const claude = `claude mcp add --transport http communitydesk ${ info.url } --header "Authorization: Bearer ${ token }"`;
@@ -1849,12 +1849,13 @@
 				__( 'Admins control customer attachments in Settings, under Customer attachments: turn them off, choose the allowed file types, and set the number of files and the size limit.', 'communitydesk' ),
 			] },
 			{ id: 'ai', title: __( 'Connecting your AI agent', 'communitydesk' ), body: [
-				__( 'You can connect your own AI agent, such as Claude Code or Cursor, through MCP. It works on tickets as you: it can read, reply to, update, create and merge them. It cannot manage members, teams or settings.', 'communitydesk' ),
+				__( 'You can connect your own AI agent, such as Claude Code, Cursor, Codex or OpenCode, through MCP. It works on tickets as you: it can read, reply to, update, create and merge them. It cannot manage members, teams or settings.', 'communitydesk' ),
 				[
 					__( 'Click your name at the top right and choose AI agent connection.', 'communitydesk' ),
 					__( 'Create a connection and copy the token. It is shown only once.', 'communitydesk' ),
 					__( 'Paste the command or the JSON config shown in the dialog into your AI agent.', 'communitydesk' ),
 				],
+				__( 'Replies to customers are drafts first. Your AI agent shows you the draft, and the reply is sent after you confirm it. Private notes are saved right away.', 'communitydesk' ),
 				__( 'Messages your AI agent writes carry an AI agent label in the help desk. Customers do not see it.', 'communitydesk' ),
 				__( 'Revoke the connection in the same dialog. Admins can also revoke it on the Team screen, where they see which agent is connected and when it was last used.', 'communitydesk' ),
 			] },
