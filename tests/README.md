@@ -35,6 +35,9 @@ One file per area. Add to the matching file, and create a new one only for a new
 | `ViewsTest.php` | Saved views |
 | `PortalApiTest.php` | Public form and customer portal routes |
 | `PortalAccessTest.php` | Who can read a ticket on the portal, private links |
+| `MailboxTest.php` | Replies and tickets by email, approval, mailbox connection |
+| `MailParserTest.php` | Reading raw emails, cutting quoted text |
+| `ImapTest.php` | Talking to a mail server |
 | `AdminApiTest.php` | Admin routes and permissions |
 | `McpTest.php` | AI agent tokens, tools and limits |
 | `EmailsTest.php` | Email templates and placeholders |
@@ -44,6 +47,8 @@ One file per area. Add to the matching file, and create a new one only for a new
 | `js/placeholders.test.js` | Placeholders on the email, canned reply and Docs screens |
 | `js/hash-menu.test.js` | Typing # in a reply to insert a canned reply |
 | `js/messages.test.js` | Message HTML in the ticket screen |
+| `js/mailbox.test.js` | Mailbox settings, emails that wait for approval |
+| `js/new-ticket.test.js` | User search in the new ticket form |
 | `js/helpers.js` | `startApp()`, opens a screen with a fake server |
 | `TestCase.php` | Shared helpers: `ticket()`, `member()`, `api()`, `mcp_tool()`, `mailed_to()` |
 

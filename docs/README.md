@@ -11,6 +11,7 @@ CommunityDesk is free and open source. Everything a help desk does can be change
 | REST API | Connect other apps and services | [rest-api.md](rest-api.md) |
 | JavaScript hooks | Add sidebar sections, buttons and whole screens to the admin app | [javascript-hooks.md](javascript-hooks.md) |
 | White label | Rebrand the help desk without code, or force a brand with code | [white-label.md](white-label.md) |
+| Email to ticket | Set up the mailbox, understand its rules and solve problems | [email-to-ticket.md](email-to-ticket.md) |
 | MCP server | Let each member connect their own AI agent, and add tools for it | [mcp.md](mcp.md) |
 
 ## Shortcode

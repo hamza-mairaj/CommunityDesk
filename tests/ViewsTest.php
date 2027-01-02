@@ -68,4 +68,33 @@ class ViewsTest extends TestCase {
 		$this->assertSame( 'all', $view['base'] );
 		$this->assertSame( array(), $this->ids( $view ) );
 	}
+
+	public function test_menu_shows_the_tickets_that_wait_for_this_person() {
+		global $menu;
+		require_once ABSPATH . 'wp-admin/includes/plugin.php';
+		$label = function () {
+			global $menu;
+			$menu = array();
+			( new \CommunityDesk\Admin() )->menu();
+			return $menu ? reset( $menu )[0] : '';
+		};
+		$me = $this->member();
+		wp_set_current_user( $me );
+		$this->assertStringContainsString( 'count-0', $label() );
+
+		$this->ticket();
+		$mine  = $this->ticket();
+		$other = $this->ticket();
+		$spam  = $this->ticket();
+		Tickets::update( $mine->id, array( 'agent_id' => $me ) );
+		Tickets::update( $other->id, array( 'agent_id' => $this->member() ) );
+		Tickets::update( $spam->id, array( 'folder' => 'spam' ) );
+		$this->assertStringContainsString( 'count-2', $label() );
+
+		// Answered, so it no longer waits. A new customer reply brings it back.
+		Tickets::reply( $mine, 'agent', '<p>Hi</p>', array(), 'pending' );
+		$this->assertStringContainsString( 'count-1', $label() );
+		Tickets::reply( Tickets::get( $mine->id ), 'customer', '<p>Still broken</p>' );
+		$this->assertStringContainsString( 'count-2', $label() );
+	}
 }

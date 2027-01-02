@@ -45,6 +45,7 @@ final class Plugin {
 		( new Frontend() )->register();
 		( new Branding() )->register();
 		( new Mcp() )->register();
+		( new Mailbox() )->register();
 
 		/**
 		 * Fires once the plugin is loaded. The safe place for add-ons to hook in.

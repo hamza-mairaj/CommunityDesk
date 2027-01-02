@@ -4,7 +4,7 @@ Tags: help desk, helpdesk, support ticket, customer support, ticketing
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.3.1
+Stable tag: 1.4.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -40,9 +40,19 @@ Add the `[communitydesk]` shortcode to a page. A Support page with the shortcode
 * Choose which file types customers may upload, how many files per message and the size limit.
 * Shortcode options: `view="new"`, `view="tickets"` or `view="find"` choose the first screen, and `nav="no"` hides the tabs.
 
+= Email to ticket =
+
+* Connect a mailbox, such as tickets@example.com, and customers answer by simply replying to the email. Also known as email piping.
+* Works with Zoho Mail, Gmail and any provider that offers IMAP with a password.
+* New emails can open a ticket too. You choose.
+* Replies with a doubtful sender wait until an agent approves them, because the sender of an email is easy to fake.
+* Out of office replies, newsletters and bounces are ignored.
+* The mailbox is only read. Nothing in it is changed or deleted.
+
 = Ticket inbox for your team =
 
-* Open tickets for customers yourself, for example after a phone call, and send the first message as your reply.
+* Open tickets for customers yourself, for example after a phone call, and send the first message as your reply. Pick an existing WordPress user or type a name and email.
+* A red number in the WordPress menu shows how many tickets wait for you, on every admin page.
 * Views for tickets to handle, your open tickets, every status, and folders for Archive, Spam and Trash.
 * Filters by agent, status, priority, team, tag, language, rating, attachments and dates. Save any combination with its sort order as a named view that the whole team can use.
 * Priority by user role, so tickets from VIP customers or members start higher, and a Priority first sort.
@@ -132,7 +142,7 @@ Also check out our other WordPress products.
 
 = Privacy =
 
-CommunityDesk makes no external requests and sets no tracking cookies. Tickets, messages and files are stored on your own site. Customer names and email addresses are stored with their tickets, so mention your support page in your privacy policy. Tickets and attachments are deleted together when you delete a ticket, and all data can be removed when you uninstall the plugin if you switch that on in Settings.
+CommunityDesk sets no tracking cookies and makes no external requests, except to your own mail server when you connect a mailbox. Tickets, messages and files are stored on your own site. Customer names and email addresses are stored with their tickets, so mention your support page in your privacy policy. Tickets and attachments are deleted together when you delete a ticket, and all data can be removed when you uninstall the plugin if you switch that on in Settings.
 
 == Installation ==
 
@@ -160,7 +170,15 @@ No. Guests get a private link to their ticket by email. Customers who are logged
 
 = Can customers reply by email? =
 
-No. Customers reply on the support page, either logged in or through the private ticket link in every email. Replying to the email itself is not turned into a ticket reply. This is on purpose, because the sender of an email is easy to fake.
+Yes, when you connect a mailbox in Settings. Use an address only for the help desk, such as tickets@example.com. Zoho Mail, Gmail with an app password and most web hosts work. Microsoft 365 is not supported yet. Without a mailbox, customers reply on the support page. The Docs screen in the help desk explains the setup step by step.
+
+= How fast do replies by email show up? =
+
+The plugin asks WordPress to check the mailbox every minute. Many servers run scheduled tasks every 5 minutes, or only when someone visits the site, so it can take some minutes. For faster answers, set up a cron job that runs every minute. The Check now button reads new emails right away.
+
+= The mail server refuses my login. What can I do? =
+
+Use an app password instead of your normal password, and create it while you are signed in as the user who owns the support mailbox. Also check that IMAP is turned on and that the server name is the one your provider shows.
 
 = Are attachments private? =
 
@@ -204,6 +222,15 @@ Open an issue or a pull request on [GitHub](https://github.com/hamza-mairaj/Comm
 10. The help desk on a phone.
 
 == Changelog ==
+
+= 1.4.0 =
+* Email to ticket. Connect a mailbox over IMAP, and customers answer tickets by replying to the email.
+* New emails can open a ticket. This is optional.
+* Emails with a doubtful sender wait for approval by an agent.
+* Red number in the WordPress menu with the tickets that wait for you.
+* New ticket: find an existing WordPress user by name or email, or type the details yourself.
+* Emails have a cleaner design without boxes and borders.
+* Fix: error messages at the bottom of the screen had no background and were hard to read.
 
 = 1.3.1 =
 * Replies and new tickets that an AI agent writes to a customer are drafts first. They are sent after you confirm the exact text.
@@ -252,6 +279,9 @@ Open an issue or a pull request on [GitHub](https://github.com/hamza-mairaj/Comm
 * First release.
 
 == Upgrade Notice ==
+
+= 1.4.0 =
+Customers can now answer tickets by replying to the email. Connect a mailbox in the settings to turn it on.
 
 = 1.3.1 =
 AI agents now show you a draft before a reply is sent to a customer.

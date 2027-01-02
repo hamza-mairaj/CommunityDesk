@@ -147,6 +147,9 @@ class Tickets {
 			'author_email' => $m->author_email,
 			'body'         => $m->body,
 			'attachments'  => is_array( $attachments ) ? $attachments : array(),
+			// Received by email. Quoted is the older conversation that was cut from the reply.
+			'via_email'    => ! empty( $m->email_id ),
+			'quoted'       => (string) ( $m->quoted ?? '' ),
 			'ai_client'    => isset( $m->ai_client ) && '' !== $m->ai_client ? $m->ai_client : null,
 			'created_at'   => Util::iso( $m->created_at ),
 		);
@@ -259,9 +262,9 @@ class Tickets {
 		$source   = $data['source'] ?? 'portal';
 		$agent_id = absint( $data['agent_id'] ?? 0 );
 		$auto     = false;
-		if ( ! $agent_id && 'portal' === $source ) {
+		if ( ! $agent_id && in_array( $source, array( 'portal', 'email' ), true ) ) {
 			/**
-			 * Filters the agent a new portal ticket is automatically assigned to.
+			 * Filters the agent a new ticket from a customer is automatically assigned to.
 			 * The default takes turns between members with auto assign on. Return 0 to leave it unassigned.
 			 *
 			 * @param int   $agent_id User id or 0.
@@ -322,6 +325,7 @@ class Tickets {
 					'author_name'  => $name,
 					'author_email' => $email,
 					'attachments'  => $data['attachments'] ?? array(),
+					'email_id'     => $data['email_id'] ?? '',
 				)
 			);
 		}
@@ -400,9 +404,10 @@ class Tickets {
 	 * @param string $body        HTML body.
 	 * @param array  $attachments Attachments.
 	 * @param string $status      Status to set after an agent reply or note.
+	 * @param array  $email       For a reply by email: author_name, author_email, email_id and quoted.
 	 * @return int|\WP_Error Message id.
 	 */
-	public static function reply( $ticket, $type, $body, $attachments = array(), $status = '' ) {
+	public static function reply( $ticket, $type, $body, $attachments = array(), $status = '', $email = array() ) {
 		/**
 		 * Filters the body of a reply or note before it is saved.
 		 *
@@ -435,22 +440,28 @@ class Tickets {
 			return new \WP_Error( 'cdesk_empty', __( 'The message is empty.', 'communitydesk' ), array( 'status' => 400 ) );
 		}
 
-		if ( 'customer' === $type ) {
+		if ( 'customer' === $type || 'held' === $type ) {
 			$id = self::insert_message(
 				$ticket->id,
-				'customer',
+				$type,
 				$body,
-				array(
+				$email + array(
 					'author_name'  => $ticket->requester_name,
 					'author_email' => $ticket->requester_email,
 					'attachments'  => $attachments,
 				)
 			);
-			$changes = array( 'status' => 'open' );
-			if ( in_array( $ticket->folder, array( 'archive', 'trash' ), true ) ) {
-				$changes['folder'] = 'inbox';
+			if ( ! $id ) {
+				return new \WP_Error( 'cdesk_db', __( 'The message could not be saved.', 'communitydesk' ), array( 'status' => 500 ) );
 			}
-			self::update( $ticket->id, $changes, false );
+			self::reopen( $ticket );
+			if ( 'held' === $type ) {
+				/* translators: %s: email address */
+				$notice = sprintf( __( 'An email from %s waits for approval. Open the ticket to read it.', 'communitydesk' ), $email['author_email'] );
+				self::log_event( $ticket->id, esc_html( $notice ), false );
+				Emails::customer_reply_to_agents( self::get( $ticket->id ), '<p>' . esc_html( $notice ) . '</p>' );
+				return $id;
+			}
 			Emails::customer_reply_to_agents( self::get( $ticket->id ), $body );
 			self::reply_added( $id, $ticket, 'customer' );
 			return $id;
@@ -475,6 +486,96 @@ class Tickets {
 		}
 		self::reply_added( $id, $ticket, $type );
 		return $id;
+	}
+
+	/**
+	 * Bring a ticket back to the team after a customer wrote.
+	 *
+	 * @param object $ticket Ticket row.
+	 */
+	private static function reopen( $ticket ) {
+		$changes = array( 'status' => 'open' );
+		if ( in_array( $ticket->folder, array( 'archive', 'trash' ), true ) ) {
+			$changes['folder'] = 'inbox';
+		}
+		self::update( $ticket->id, $changes, false );
+	}
+
+	/**
+	 * A message row that waits for approval.
+	 *
+	 * @param int $message_id Message id.
+	 * @return object|null
+	 */
+	private static function held( $message_id ) {
+		global $wpdb;
+		$table = self::messages_table();
+		return $wpdb->get_row( $wpdb->prepare( "SELECT * FROM $table WHERE id = %d AND type = 'held'", $message_id ) );
+	}
+
+	/**
+	 * Accept an email that waits for approval. It becomes a customer reply.
+	 *
+	 * @param int $message_id Message id.
+	 * @return object|\WP_Error Ticket row.
+	 */
+	public static function approve_email( $message_id ) {
+		global $wpdb;
+		$message = self::held( $message_id );
+		$ticket  = $message ? self::get( $message->ticket_id ) : null;
+		if ( ! $ticket || ! $wpdb->update( self::messages_table(), array( 'type' => 'customer' ), array( 'id' => $message->id, 'type' => 'held' ) ) ) {
+			return new \WP_Error( 'cdesk_missing', __( 'This email no longer waits for approval.', 'communitydesk' ), array( 'status' => 404 ) );
+		}
+		$wpdb->update( self::table(), array( 'last_message_at' => $message->created_at ), array( 'id' => $ticket->id ) );
+		self::reopen( $ticket );
+		/* translators: %s: email address */
+		self::log_event( $ticket->id, sprintf( __( 'approved the email from %s', 'communitydesk' ), '<b>' . esc_html( $message->author_email ) . '</b>' ) );
+		self::reply_added( (int) $message->id, $ticket, 'customer' );
+		return self::get( $ticket->id );
+	}
+
+	/**
+	 * Delete an email that waits for approval, with its files.
+	 *
+	 * @param int $message_id Message id.
+	 * @return object|\WP_Error Ticket row.
+	 */
+	public static function discard_email( $message_id ) {
+		global $wpdb;
+		$message = self::held( $message_id );
+		if ( ! $message || ! $wpdb->delete( self::messages_table(), array( 'id' => $message->id, 'type' => 'held' ) ) ) {
+			return new \WP_Error( 'cdesk_missing', __( 'This email no longer waits for approval.', 'communitydesk' ), array( 'status' => 404 ) );
+		}
+		foreach ( (array) json_decode( (string) $message->attachments, true ) as $file ) {
+			Uploads::delete_file( $file['url'] ?? '' );
+		}
+		/* translators: %s: email address */
+		self::log_event( $message->ticket_id, sprintf( __( 'deleted the email from %s that waited for approval', 'communitydesk' ), '<b>' . esc_html( $message->author_email ) . '</b>' ) );
+		return self::get( $message->ticket_id );
+	}
+
+	/**
+	 * Was this email added before.
+	 *
+	 * @param string $email_id Hashed message id.
+	 * @return bool
+	 */
+	public static function has_email( $email_id ) {
+		global $wpdb;
+		$table = self::messages_table();
+		return (bool) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM $table WHERE email_id = %s LIMIT 1", $email_id ) );
+	}
+
+	/**
+	 * Does this person have a ticket in the Spam folder.
+	 *
+	 * @param string $email Email address.
+	 * @return bool
+	 */
+	public static function in_spam( $email ) {
+		global $wpdb;
+		$table = self::table();
+		return (bool) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM $table WHERE requester_email = %s AND folder = 'spam' LIMIT 1", $email ) );
 	}
 
 	/**
@@ -798,7 +899,7 @@ class Tickets {
 	 * Insert a message row and update ticket timestamps.
 	 *
 	 * @param int    $ticket_id Ticket id.
-	 * @param string $type      customer, agent, note, auto or event.
+	 * @param string $type      customer, agent, note, auto, event or held, an email that waits for approval.
 	 * @param string $body      Body.
 	 * @param array  $args      Author and attachments.
 	 * @return int
@@ -813,9 +914,11 @@ class Tickets {
 				'author_name'  => '',
 				'author_email' => '',
 				'attachments'  => array(),
+				'email_id'     => '',
+				'quoted'       => '',
 			)
 		);
-		$wpdb->insert(
+		$saved = $wpdb->insert(
 			self::messages_table(),
 			array(
 				'ticket_id'    => (int) $ticket_id,
@@ -827,9 +930,14 @@ class Tickets {
 				'attachments'  => $args['attachments'] ? wp_json_encode( $args['attachments'] ) : '',
 				// Written by a member's AI agent over MCP. Automatic entries stay unlabeled.
 				'ai_client'    => $args['author_id'] && (int) $args['author_id'] === get_current_user_id() ? Mcp::current_client() : '',
+				'email_id'     => $args['email_id'],
+				'quoted'       => sanitize_textarea_field( $args['quoted'] ),
 				'created_at'   => $now,
 			)
 		);
+		if ( ! $saved ) {
+			return 0;
+		}
 		$update = array( 'last_activity_at' => $now );
 		if ( in_array( $type, array( 'customer', 'agent' ), true ) ) {
 			$update['last_message_at'] = $now;

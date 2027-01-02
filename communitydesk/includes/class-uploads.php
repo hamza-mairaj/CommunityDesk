@@ -202,6 +202,72 @@ class Uploads {
 	}
 
 	/**
+	 * Save the files of an email. The rules are those for customers on the support page.
+	 *
+	 * @param array $files Files with name, content and inline.
+	 * @return array Saved files, and the reasons why others were not saved.
+	 */
+	public static function from_email( $files ) {
+		require_once ABSPATH . 'wp-admin/includes/file.php';
+		$settings = Settings::get();
+		$mimes    = self::portal_mimes();
+		$saved    = array();
+		$refused  = array();
+		add_filter( 'upload_dir', array( __CLASS__, 'upload_dir' ) );
+		foreach ( $files as $file ) {
+			$name = sanitize_file_name( $file['name'] );
+			$size = strlen( $file['content'] );
+			// Logos and icons of an email signature.
+			if ( ! empty( $file['inline'] ) && $size < 10 * KB_IN_BYTES ) {
+				continue;
+			}
+			if ( ! $settings['portal_uploads'] ) {
+				/* translators: %s: file name */
+				$refused[] = sprintf( __( '%s, attachments are turned off.', 'communitydesk' ), $name );
+				continue;
+			}
+			if ( count( $saved ) >= (int) $settings['portal_max_files'] ) {
+				/* translators: %s: file name */
+				$refused[] = sprintf( __( '%s, too many files.', 'communitydesk' ), $name );
+				continue;
+			}
+			if ( $size > (int) $settings['portal_max_mb'] * MB_IN_BYTES ) {
+				/* translators: %s: file name */
+				$refused[] = sprintf( __( '%s, too large.', 'communitydesk' ), $name );
+				continue;
+			}
+			$tmp = wp_tempnam( $name );
+			file_put_contents( $tmp, $file['content'] ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+			$data   = array(
+				'name'     => $name,
+				'tmp_name' => $tmp,
+				'size'     => $size,
+				'error'    => UPLOAD_ERR_OK,
+			);
+			$result = wp_handle_sideload(
+				$data,
+				array(
+					'test_form'                => false,
+					'mimes'                    => $mimes,
+					'unique_filename_callback' => array( __CLASS__, 'random_filename' ),
+				)
+			);
+			if ( isset( $result['error'] ) ) {
+				wp_delete_file( $tmp );
+				$refused[] = $name . ': ' . $result['error'];
+				continue;
+			}
+			$saved[] = array(
+				'name' => $name,
+				'url'  => esc_url_raw( $result['url'] ),
+				'size' => $size,
+			);
+		}
+		remove_filter( 'upload_dir', array( __CLASS__, 'upload_dir' ) );
+		return array( $saved, $refused );
+	}
+
+	/**
 	 * Turn a multi file field into a list of single files.
 	 *
 	 * @param array $field File field.

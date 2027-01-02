@@ -472,6 +472,21 @@ add_filter( 'communitydesk_portal_can_view', function ( $allowed, $ticket, $user
 }, 10, 3 );
 ```
 
+### `communitydesk_incoming_email` (filter)
+
+An email from the connected mailbox before it is added to the help desk. Automatic emails and duplicates are already left out. Return false to ignore it.
+
+| Parameter | Type | |
+| --- | --- | --- |
+| `$mail` | array | `from_email`, `from_name`, `subject`, `text`, `html`, `files` (each with `name`, `content` and `inline`), `headers` (lists keyed by lowercase name) and `email_id` |
+
+```php
+// Ignore emails about invoices.
+add_filter( 'communitydesk_incoming_email', function ( $mail ) {
+	return false === stripos( $mail['subject'], 'invoice' ) ? $mail : false;
+} );
+```
+
 ### `communitydesk_portal_statuses` (filter)
 
 Status names customers see, for example `pending` is shown as "Awaiting your reply".

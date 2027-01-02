@@ -38,13 +38,30 @@ class Admin {
 	public function menu() {
 		$this->hook = add_menu_page(
 			Branding::product_name(),
-			Branding::menu_label(),
+			Branding::menu_label() . self::menu_count(),
 			Team::CAP_AGENT,
 			self::PAGE,
 			array( $this, 'render' ),
 			Branding::menu_icon(),
 			26
 		);
+	}
+
+	/**
+	 * Red number in the menu, on every admin page: open tickets that wait for this person.
+	 * At 0 WordPress hides it, the app still needs the element to update the number.
+	 * The color is set here because WordPress uses the color scheme of the user, often blue.
+	 *
+	 * @return string
+	 */
+	private static function menu_count() {
+		if ( ! current_user_can( Team::CAP_AGENT ) ) {
+			return '';
+		}
+		$count = Ticket_Query::count( 'handle' );
+		return ' <span class="awaiting-mod cdesk-menu-count count-' . $count . '" style="background:#d63638;color:#fff"><span aria-hidden="true">' . $count . '</span><span class="screen-reader-text">'
+			/* translators: %d: number of tickets */
+			. esc_html( sprintf( _n( '%d ticket to handle', '%d tickets to handle', $count, 'communitydesk' ), $count ) ) . '</span></span>';
 	}
 
 	/**

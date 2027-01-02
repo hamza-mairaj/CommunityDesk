@@ -9,7 +9,7 @@ Agencies and businesses can present the help desk as their own product. Everythi
 | Logo | `logo_id` | Admin app header, support page (when switched on) and the top of every email. Picked from the media library |
 | Show the logo on the support page | `portal_logo` | Above the `[communitydesk]` portal |
 | Product name | `product_name` | Admin app header and browser title. Default "Help desk" |
-| Accent color | `accent_color` | Buttons, links, active tabs and highlights in the admin app and on the support page, plus the top border and links of emails. Lighter tints are derived from it |
+| Accent color | `accent_color` | Buttons, links, active tabs and highlights in the admin app and on the support page, plus the links in emails. Lighter tints are derived from it |
 | Admin menu label | `menu_label` | The WordPress admin menu. Default "Tickets" |
 | Admin menu icon | `menu_icon` | A [dashicon](https://developer.wordpress.org/resource/dashicons/) name such as `dashicons-sos`, or the URL of a 20 by 20 pixel image |
 | Email footer | `email_footer` | Small text below every email, such as a company address. The brand name is used when empty |

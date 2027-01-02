@@ -33,3 +33,12 @@ test( 'regression: a view saves the open sidebar item, the sort order and the fi
 		filters: [ { field: 'priority', value: 'high' } ],
 	} ] );
 } );
+
+test( 'the red number in the WordPress menu follows the counts', async ( t ) => {
+	const app = await startApp( t, '#/', {}, { 'GET /counts': () => ( { handle: 3 } ) } );
+	app.document.body.insertAdjacentHTML( 'afterbegin', '<span class="awaiting-mod cdesk-menu-count count-0"><span>0</span><span></span></span>' );
+	await app.click( '[data-act="view"]' );
+	const badge = app.document.querySelector( '.cdesk-menu-count' );
+	assert.equal( badge.className, 'awaiting-mod cdesk-menu-count count-3' );
+	assert.equal( badge.textContent, '33 tickets to handle' );
+} );

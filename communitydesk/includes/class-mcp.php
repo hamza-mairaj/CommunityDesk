@@ -429,6 +429,7 @@ class Mcp {
 					}
 					// Plain text is easier to read and much shorter than HTML.
 					foreach ( $data['messages'] as &$message ) {
+						unset( $message['quoted'] );
 						$message['body'] = trim( html_entity_decode( wp_strip_all_tags( str_replace( array( '</p>', '<br>', '<br />', '</li>' ), "\n", $message['body'] ) ), ENT_QUOTES ) );
 					}
 					unset( $message );

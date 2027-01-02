@@ -71,8 +71,10 @@
 		el.className = 'cdesk-toast' + ( isError ? ' is-error' : '' );
 		el.textContent = message;
 		document.body.appendChild( el );
-		setTimeout( () => el.classList.add( 'is-out' ), 2600 );
-		setTimeout( () => el.remove(), 3000 );
+		// Errors are longer and need more time to read.
+		const ms = isError ? 8000 : 2600;
+		setTimeout( () => el.classList.add( 'is-out' ), ms );
+		setTimeout( () => el.remove(), ms + 400 );
 	}
 
 	async function run( fn ) {
@@ -553,6 +555,19 @@
 		return __( 'All recent tickets', 'communitydesk' );
 	}
 
+	/** Keep new counts, also for the red number in the WordPress menu. */
+	function setCounts( counts ) {
+		S.boot.counts = counts;
+		const badge = document.querySelector( '.cdesk-menu-count' );
+		if ( badge ) {
+			const n = counts.handle || 0;
+			badge.className = 'awaiting-mod cdesk-menu-count count-' + n;
+			badge.firstElementChild.textContent = n;
+			/* translators: %d: number of tickets */
+			badge.lastElementChild.textContent = sprintf( _n( '%d ticket to handle', '%d tickets to handle', n, 'communitydesk' ), n );
+		}
+	}
+
 	function sidebarHtml() {
 		const c = S.boot.counts;
 		const item = ( view, label, showCount ) => {
@@ -712,7 +727,7 @@
 		const [ data, counts ] = await Promise.all( [ api( '/tickets', { params } ), api( '/counts' ) ] );
 		S.list.data = data;
 		S.ids = data.ids;
-		S.boot.counts = counts;
+		setCounts( counts );
 		const visible = new Set( data.tickets.map( ( t ) => t.id ) );
 		S.list.selected.forEach( ( id ) => ! visible.has( id ) && S.list.selected.delete( id ) );
 		if ( 'list' === S.route.name ) {
@@ -790,7 +805,7 @@
 				} );
 				const res = await api( '/views', { method: 'POST', data: { views } } );
 				S.boot.views = res.views;
-				S.boot.counts = res.counts;
+				setCounts( res.counts );
 				if ( S.list.view.startsWith( 'view:' ) && ! res.views.some( ( v ) => 'view:' + v.id === S.list.view ) ) {
 					S.list.view = 'all';
 				}
@@ -815,7 +830,7 @@
 				} ];
 				const res = await api( '/views', { method: 'POST', data: { views } } );
 				S.boot.views = res.views;
-				S.boot.counts = res.counts;
+				setCounts( res.counts );
 				S.list.view = 'view:' + res.views[ res.views.length - 1 ].id;
 				S.list.filters = [];
 				refreshList();
@@ -832,9 +847,11 @@
 	}
 
 	function newTicket() {
-		const body = `<div class="cdesk-grid-2">
-				<label class="cdesk-field">${ esc( __( 'Requester name', 'communitydesk' ) ) }<input type="text" name="name"></label>
-				<label class="cdesk-field">${ esc( __( 'Requester email', 'communitydesk' ) ) }<input type="email" name="email" required></label>
+		const body = `<label class="cdesk-field">${ esc( __( 'Find an existing user', 'communitydesk' ) ) }<input type="search" name="user_search" autocomplete="off" placeholder="${ esc( __( 'Search by name or email', 'communitydesk' ) ) }">
+				<small class="cdesk-muted">${ esc( __( 'Fills in the name and email below. For a new customer, type them yourself.', 'communitydesk' ) ) }</small></label>
+			<div class="cdesk-grid-2">
+				<label class="cdesk-field">${ esc( __( 'Requester name', 'communitydesk' ) ) }<input type="text" name="name" autocomplete="off"></label>
+				<label class="cdesk-field">${ esc( __( 'Requester email', 'communitydesk' ) ) }<input type="email" name="email" autocomplete="off" required></label>
 			</div>
 			<label class="cdesk-field">${ esc( __( 'Subject', 'communitydesk' ) ) }<input type="text" name="subject" required></label>
 			<div class="cdesk-field">${ esc( __( 'Message', 'communitydesk' ) ) }${ editorHtml( 'new', '', __( 'Write the message', 'communitydesk' ) ) }</div>
@@ -864,6 +881,58 @@
 				toast( __( 'Ticket created.', 'communitydesk' ) );
 				go( '#/ticket/' + ticket.id );
 			},
+		} );
+		userSearch( document.querySelector( '.cdesk-modal' ).elements );
+	}
+
+	/** Search WordPress users for a new ticket. Choosing one fills in name and email. */
+	function userSearch( { user_search: input, name, email, subject } ) {
+		let timer;
+		input.addEventListener( 'input', () => {
+			clearTimeout( timer );
+			closeMenu();
+			const search = input.value.trim();
+			if ( search.length < 2 ) {
+				return;
+			}
+			timer = setTimeout( () => run( async () => {
+				const users = await api( '/users', { params: { search } } );
+				// The person typed on or left the field while waiting.
+				if ( input.value.trim() !== search || document.activeElement !== input ) {
+					return;
+				}
+				closeMenu();
+				if ( ! users.length ) {
+					menu( input, [ { heading: __( 'No user found', 'communitydesk' ) } ] );
+					return;
+				}
+				menu( input, users.map( ( u ) => ( {
+					label: u.name,
+					description: u.email,
+					onClick: () => {
+						name.value = u.name;
+						email.value = u.email;
+						input.value = '';
+						subject.focus();
+					},
+				} ) ) );
+				hash.pop = openPopover;
+				hash.pop.querySelector( 'button' ).classList.add( 'is-active' );
+			} ), 200 );
+		} );
+		input.addEventListener( 'keydown', ( e ) => {
+			if ( 'Escape' === e.key && openPopover ) {
+				// Close only the list, not the window with the form.
+				e.stopPropagation();
+				closeMenu();
+			} else if ( 'Tab' === e.key ) {
+				closeMenu();
+			} else if ( 'Enter' === e.key && ! hashOpen() ) {
+				// Enter in the search must not create the ticket.
+				e.preventDefault();
+			} else {
+				hashKeys( e );
+			}
 		} );
 	}
 
@@ -975,12 +1044,19 @@
 		const labels = {
 			auto: __( 'Automated message', 'communitydesk' ),
 		};
+		const held = 'held' === m.type;
 		const name = labels[ m.type ] || m.author_name || m.author_email;
 		const tag = 'note' === m.type ? `<span class="cdesk-pill cdesk-pill-note">${ icon( 'lock', 12 ) }${ esc( __( 'Private note', 'communitydesk' ) ) }</span>` : ( 'agent' === m.type ? `<span class="cdesk-pill">${ esc( __( 'Reply', 'communitydesk' ) ) }</span>` : '' );
 		return `<article class="cdesk-msg cdesk-msg-${ esc( m.type ) }">
-			<header><b>${ esc( name ) }</b>${ tag }${ aiPill( m ) }<time title="${ esc( fullDate( m.created_at ) ) }">${ esc( relTime( m.created_at ) ) }</time></header>
+			<header><b>${ esc( name ) }</b>${ tag }${ m.via_email ? `<span class="cdesk-pill" title="${ esc( m.author_email ) }">${ icon( 'mail', 12 ) }${ esc( held ? __( 'Waits for approval', 'communitydesk' ) : __( 'By email', 'communitydesk' ) ) }</span>` : '' }${ aiPill( m ) }<time title="${ esc( fullDate( m.created_at ) ) }">${ esc( relTime( m.created_at ) ) }</time></header>
 			<div class="cdesk-msg-body">${ withoutData( m.body ) }</div>
+			${ m.quoted ? `<details class="cdesk-quoted"><summary>${ esc( __( 'Show quoted text', 'communitydesk' ) ) }</summary><pre>${ esc( m.quoted ) }</pre></details>` : '' }
 			${ attachmentsHtml( m.attachments ) }
+			${ held ? `<div class="cdesk-held">
+				<p>${ esc( sprintf( __( 'This email came from %s. We could not confirm that it belongs to this ticket, the sender may be fake. Customers do not see it.', 'communitydesk' ), m.author_email ) ) }</p>
+				<button type="button" class="cdesk-btn cdesk-btn-primary" data-act="approve-email" data-id="${ m.id }">${ esc( __( 'Add to ticket', 'communitydesk' ) ) }</button>
+				<button type="button" class="cdesk-btn cdesk-btn-danger-ghost" data-act="discard-email" data-id="${ m.id }">${ esc( __( 'Delete', 'communitydesk' ) ) }</button>
+			</div>` : '' }
 		</article>`;
 	}
 
@@ -1105,7 +1181,8 @@
 		document.execCommand( 'insertHTML', false, withoutData( fillPlaceholders( c.body ) ) );
 	}
 
-	/* Typing # in the reply box lists the canned replies, more letters filter them. */
+	/* Typing # in the reply box lists the canned replies, more letters filter them.
+	   The user search of a new ticket uses the same list and keys. */
 
 	const hash = { pop: null, dismissed: false };
 	const hashOpen = () => hash.pop && hash.pop === openPopover;
@@ -1754,7 +1831,7 @@
 					__( 'Logged in customers see all their tickets on the support page without links. Tickets are matched by the email address of the account, so make sure your site verifies it.', 'communitydesk' ),
 					__( 'When you change the requester of a ticket, the old private link stops working. The new requester gets a link with your next reply.', 'communitydesk' ),
 					__( 'Visitors who lost their links use Find my tickets. They enter their email address and receive the links again.', 'communitydesk' ),
-					__( 'Replying to a notification email does not add to the ticket. Customers always reply on the support page.', 'communitydesk' ),
+					__( 'Customers reply on the support page. When a mailbox is connected they can also reply to the email, see Email to ticket.', 'communitydesk' ),
 					__( 'An open ticket page checks for your answers every minute, so customers see replies without reloading.', 'communitydesk' ),
 					__( 'Customers can mark their ticket solved, and rate your support once it is solved.', 'communitydesk' ),
 				],
@@ -1762,7 +1839,7 @@
 			{ id: 'list', title: __( 'Finding tickets', 'communitydesk' ), body: [
 				__( 'The sidebar on the Tickets screen groups your tickets.', 'communitydesk' ),
 				[
-					__( 'Tickets to handle: open tickets assigned to you or to nobody. Start your day here.', 'communitydesk' ),
+					__( 'Tickets to handle: open tickets assigned to you or to nobody. Start your day here. The red number in the WordPress menu shows how many there are, on every admin page.', 'communitydesk' ),
 					__( 'My open tickets: open tickets assigned to you.', 'communitydesk' ),
 					__( 'Statuses and folders: every ticket by status, plus the Archive, Spam and Trash folders.', 'communitydesk' ),
 					__( 'Ticket views: saved filters with a name, shared with the whole team.', 'communitydesk' ),
@@ -1771,6 +1848,14 @@
 				__( 'Sort the list by newest, oldest or priority. Priority first puts the most urgent tickets on top.', 'communitydesk' ),
 				__( 'Search looks in subjects, requester names, email addresses and messages. Select tickets with the checkboxes to change their status, assignee or priority, or to move them, all at once.', 'communitydesk' ),
 				__( 'The list updates itself. When a new ticket or reply arrives you see a notice and the counts change.', 'communitydesk' ),
+			] },
+			{ id: 'new', title: __( 'Opening a ticket for a customer', 'communitydesk' ), body: [
+				__( 'Click New ticket, for example after a phone call.', 'communitydesk' ),
+				[
+					__( 'Find an existing user searches your WordPress users by name or email. Type two or more letters and click the right person. Name and email are filled in for you.', 'communitydesk' ),
+					__( 'The person has no account? Skip the search and type the name and email address yourself.', 'communitydesk' ),
+					__( 'The message can be from the customer, or your first reply that is sent to them.', 'communitydesk' ),
+				],
 			] },
 			{ id: 'reply', title: __( 'Replying and private notes', 'communitydesk' ), body: [
 				__( 'Open a ticket and write in the box below the conversation.', 'communitydesk' ),
@@ -1847,6 +1932,50 @@
 			{ id: 'attachments', title: __( 'Attachments', 'communitydesk' ), body: [
 				__( 'Customers and agents can attach up to 10 files to a message. Files are stored with random names that cannot be guessed.', 'communitydesk' ),
 				__( 'Admins control customer attachments in Settings, under Customer attachments: turn them off, choose the allowed file types, and set the number of files and the size limit.', 'communitydesk' ),
+			] },
+			{ id: 'email', title: __( 'Email to ticket', 'communitydesk' ), body: [
+				__( 'Customers can answer a ticket by replying to the email they got. The reply is added to the ticket, the ticket opens again and the team is notified. New emails to your support address can open a ticket too. An admin connects the mailbox in Settings.', 'communitydesk' ),
+				__( 'In the ticket:', 'communitydesk' ),
+				[
+					__( 'By email marks a message that came as an email.', 'communitydesk' ),
+					__( 'The older conversation below a reply is cut off. Click Show quoted text to read it.', 'communitydesk' ),
+					__( 'Waits for approval marks an email that could come from someone else, because the sender of an email is easy to fake. Often a customer just used a second address. Click Add to ticket to accept it, or Delete to remove it from the help desk. Customers do not see it before you accept it.', 'communitydesk' ),
+					__( 'Files follow the rules under Customer attachments. The ticket history names files that were not saved.', 'communitydesk' ),
+				],
+				__( 'Good to know:', 'communitydesk' ),
+				[
+					__( 'It can take some minutes until an email shows up. How often the mailbox is checked depends on your server.', 'communitydesk' ),
+					__( 'Answer customers in the help desk. Replying to a notification email does not work for team members, you get an email with a link to the ticket instead.', 'communitydesk' ),
+					__( 'Out of office replies, newsletters and other automatic emails are ignored.', 'communitydesk' ),
+					__( 'Move a ticket to Spam to block new emails from its sender. Move it back to accept them again.', 'communitydesk' ),
+				],
+			] },
+			{ id: 'email-setup', title: __( 'Email to ticket: setup and problems', 'communitydesk' ), admin: true, body: [
+				__( 'You need a mailbox only for the help desk, such as tickets@example.com, with IMAP access. Zoho Mail, Gmail and most web hosts work. Microsoft 365 is not supported yet.', 'communitydesk' ),
+				__( 'Connect the mailbox:', 'communitydesk' ),
+				[
+					__( 'Turn on IMAP access in the settings of your email provider.', 'communitydesk' ),
+					__( 'Create an app password while you are signed in as the user who owns the support mailbox. In Zoho you find it in your Zoho account under Security, App Passwords. In Google you need two step login first.', 'communitydesk' ),
+					__( 'Go to Settings, Email to ticket, choose the provider, enter the address and the app password, and click Test and connect.', 'communitydesk' ),
+					__( 'Choose whether new emails open a ticket. When this is off, other senders get a link to your support page.', 'communitydesk' ),
+					__( 'Test it: send an email from a personal address, click Check now, answer the new ticket, then reply to the answer from your email app.', 'communitydesk' ),
+				],
+				__( 'How fast emails arrive: the plugin asks WordPress to check every minute, but many servers run scheduled tasks only every 5 minutes, or only when someone visits the site. For faster answers, set up a cron job for wp-cron.php that runs every minute. Check now reads the mailbox right away.', 'communitydesk' ),
+				__( 'If the login is refused:', 'communitydesk' ),
+				[
+					__( 'Use an app password, not your normal password, and create it in the account that owns the support mailbox.', 'communitydesk' ),
+					__( 'Compare the server name with the one your provider shows. For any other name than the usual one, choose Web host or other provider and enter it.', 'communitydesk' ),
+					__( 'If the support address is an alias, choose Web host or other provider and enter the main address as the user name. Then turn off New emails open a ticket, because all new emails of that mailbox are read.', 'communitydesk' ),
+					__( 'Wait a few minutes before you try again. Many failed logins can lock the account.', 'communitydesk' ),
+				],
+				__( 'If a reply is missing:', 'communitydesk' ),
+				[
+					__( 'Click Check now, then look in the ticket for an email that waits for approval.', 'communitydesk' ),
+					__( 'Look in the spam folder of the mailbox. Only the inbox is read.', 'communitydesk' ),
+					__( 'Emails from the address in From email are ignored to prevent endless loops, and so are senders with a ticket in Spam.', 'communitydesk' ),
+					__( 'Only emails that arrive after you connect are read.', 'communitydesk' ),
+				],
+				__( 'The mailbox is only read, nothing in it is changed or deleted. The password is stored encrypted. When it changes, enter the new one in Settings and emails that arrived in the meantime are still added. Disconnect deletes the password and keeps your tickets.', 'communitydesk' ),
 			] },
 			{ id: 'ai', title: __( 'Connecting your AI agent', 'communitydesk' ), body: [
 				__( 'You can connect your own AI agent, such as Claude Code, Cursor, Codex or OpenCode, through MCP. It works on tickets as you: it can read, reply to, update, create and merge them. It cannot manage members, teams or settings.', 'communitydesk' ),
@@ -1928,6 +2057,88 @@
 		</div>` );
 	}
 
+	/**
+	 * Card on the Settings screen to connect a mailbox.
+	 */
+	function renderMailbox() {
+		const box = app.querySelector( '[data-region="mailbox"]' );
+		const m = S.boot.mailbox;
+		if ( ! box ) {
+			return;
+		}
+		const newTickets = `<label class="cdesk-check"><input type="checkbox" name="new_tickets" ${ m.new_tickets ? 'checked' : '' } ${ m.connected ? 'data-input="mailbox-new"' : '' }> ${ esc( __( 'New emails open a ticket', 'communitydesk' ) ) }</label>
+			<small class="cdesk-muted">${ esc( __( 'When off, only replies to tickets are added. Other senders get a link to your support page.', 'communitydesk' ) ) }</small>`;
+		const intro = `<h2>${ esc( __( 'Email to ticket', 'communitydesk' ) ) }</h2>
+			<p class="cdesk-muted">${ esc( __( 'Connect a mailbox and customers can answer by replying to the email. Use an address only for the help desk, such as tickets@example.com. The mailbox is only read, nothing in it is changed or deleted.', 'communitydesk' ) ) } <a href="#/docs">${ esc( __( 'Read the guide', 'communitydesk' ) ) }</a></p>`;
+		if ( m.connected ) {
+			box.innerHTML = `${ intro }
+				<div class="cdesk-status"><span class="cdesk-status-dot${ m.error ? '' : ' is-on' }"></span><div class="cdesk-status-text"><div><b>${ esc( m.address ) }</b></div>
+					<div class="cdesk-muted cdesk-small">${ esc( m.checked_at ? sprintf( __( 'Checked %s', 'communitydesk' ), relTime( m.checked_at ) ) : __( 'Not checked yet', 'communitydesk' ) ) }</div></div></div>
+				${ m.error ? `<p class="cdesk-mailbox-error" role="alert">${ esc( m.error ) }</p>
+				<form class="cdesk-mailbox-password"><input type="password" name="password" autocomplete="new-password" placeholder="${ esc( __( 'New password', 'communitydesk' ) ) }" aria-label="${ esc( __( 'New password', 'communitydesk' ) ) }" required> <button type="submit" class="cdesk-btn">${ esc( __( 'Save password', 'communitydesk' ) ) }</button></form>` : '' }
+				${ newTickets }
+				<p class="cdesk-muted cdesk-small">${ esc( __( 'Emails are checked every minute if your server allows it. Many servers run scheduled tasks every 5 minutes, or only when someone visits the site. Check now reads new emails right away.', 'communitydesk' ) ) }</p>
+				<div class="cdesk-actions"><button type="button" class="cdesk-btn" data-act="mailbox-check">${ esc( __( 'Check now', 'communitydesk' ) ) }</button>
+				<button type="button" class="cdesk-btn cdesk-btn-danger-ghost" data-act="mailbox-disconnect">${ esc( __( 'Disconnect', 'communitydesk' ) ) }</button></div>`;
+			box.querySelector( 'form' )?.addEventListener( 'submit', ( e ) => {
+				e.preventDefault();
+				run( async () => {
+					S.boot.mailbox = await api( '/mailbox', { method: 'POST', data: { password: e.target.elements.password.value } } );
+					renderMailbox();
+					toast( __( 'Mailbox connected.', 'communitydesk' ) );
+				} );
+			} );
+			return;
+		}
+		const names = Object.fromEntries( Object.entries( m.providers ).map( ( [ k, p ] ) => [ k, p.label ] ) );
+		box.innerHTML = `${ intro }
+			<form data-region="mailbox-form" autocomplete="off">
+				<div class="cdesk-grid-2">
+					<label class="cdesk-field">${ esc( __( 'Email provider', 'communitydesk' ) ) }<select name="provider" data-input="mailbox-provider">${ options( names, m.provider ) }</select></label>
+					<label class="cdesk-field" hidden>${ esc( __( 'IMAP server', 'communitydesk' ) ) }<input type="text" name="host" placeholder="imap.example.com"></label>
+					<label class="cdesk-field">${ esc( __( 'Email address', 'communitydesk' ) ) }<input type="email" name="address" placeholder="tickets@example.com" required></label>
+					<label class="cdesk-field" hidden>${ esc( __( 'User name', 'communitydesk' ) ) }<input type="text" name="username" placeholder="${ esc( __( 'Same as the email address', 'communitydesk' ) ) }"></label>
+					<label class="cdesk-field">${ esc( __( 'Password', 'communitydesk' ) ) }<input type="password" name="password" autocomplete="new-password" required></label>
+				</div>
+				<p class="cdesk-muted" data-region="mailbox-help"></p>
+				${ newTickets }
+				<div class="cdesk-actions"><button type="submit" class="cdesk-btn cdesk-btn-primary">${ esc( __( 'Test and connect', 'communitydesk' ) ) }</button></div>
+			</form>`;
+		mailboxProvider();
+		box.querySelector( 'form' ).addEventListener( 'submit', ( e ) => {
+			e.preventDefault();
+			const f = e.target.elements;
+			const button = e.target.querySelector( '[type=submit]' );
+			button.disabled = true;
+			run( async () => {
+				S.boot.mailbox = await api( '/mailbox', { method: 'POST', data: {
+					provider: f.provider.value,
+					host: f.host.value,
+					address: f.address.value,
+					username: f.username.value,
+					password: f.password.value,
+					new_tickets: f.new_tickets.checked,
+				} } );
+				renderMailbox();
+				toast( __( 'Mailbox connected.', 'communitydesk' ) );
+			} ).finally( () => ( button.disabled = false ) );
+		} );
+	}
+
+	/** Show the fields and the help for the chosen provider. */
+	function mailboxProvider() {
+		const form = app.querySelector( '[data-region="mailbox-form"]' );
+		const provider = form.elements.provider.value;
+		const zoho = __( 'Turn on IMAP access in the Zoho Mail settings first. New free Zoho accounts do not include it. Then create an app password in your Zoho account, signed in as the user of this mailbox. If your account is in another region, choose Web host or other provider and enter its server, for example imappro.zoho.eu.', 'communitydesk' );
+		[ 'host', 'username' ].forEach( ( name ) => ( form.elements[ name ].closest( 'label' ).hidden = 'custom' !== provider ) );
+		form.querySelector( '[data-region="mailbox-help"]' ).textContent = {
+			zoho,
+			zoho_pro: zoho,
+			gmail: __( 'Turn on two step login in your Google account, create an app password and enter it here. Your normal password does not work.', 'communitydesk' ),
+			custom: __( 'You find the IMAP server in the help of your email provider. The connection is encrypted and uses port 993. Microsoft 365 is not supported yet.', 'communitydesk' ),
+		}[ provider ];
+	}
+
 	function showSettings() {
 		const s = S.boot.settings;
 		const brand = S.boot.branding;
@@ -1993,7 +2204,9 @@
 				<label class="cdesk-check"><input type="checkbox" name="delete_data" ${ s.delete_data ? 'checked' : '' }> ${ esc( __( 'Delete all tickets and settings when the plugin is deleted', 'communitydesk' ) ) }</label>
 				<div class="cdesk-actions"><button type="submit" class="cdesk-btn cdesk-btn-primary">${ esc( __( 'Save settings', 'communitydesk' ) ) }</button></div>
 			</form>
+			<div class="cdesk-card cdesk-settings" data-region="mailbox"></div>
 		</div>` );
+		renderMailbox();
 		app.querySelector( '[data-region="settings"]' ).addEventListener( 'submit', ( e ) => {
 			e.preventDefault();
 			const f = e.target.elements;
@@ -2148,6 +2361,24 @@
 			{ label: __( 'My profile', 'communitydesk' ), icon: 'pencil', onClick: () => run( profileModal ) },
 			{ label: __( 'AI agent connection', 'communitydesk' ), icon: 'link', onClick: () => run( mcpModal ) },
 		] ),
+		'approve-email': ( el ) => run( async () => {
+			S.ticket = await api( '/messages/' + el.dataset.id + '/approve', { method: 'POST' } );
+			renderTicketParts();
+			toast( __( 'The email was added to the ticket.', 'communitydesk' ) );
+		} ),
+		'discard-email': ( el ) => confirmBox( __( 'Delete email', 'communitydesk' ), __( 'The email and its files are deleted from the help desk. It stays in your mailbox.', 'communitydesk' ), async () => {
+			S.ticket = await api( '/messages/' + el.dataset.id, { method: 'DELETE' } );
+			renderTicketParts();
+		} ),
+		'mailbox-check': () => run( async () => {
+			S.boot.mailbox = await api( '/mailbox/check', { method: 'POST' } );
+			renderMailbox();
+			toast( S.boot.mailbox.error || __( 'Mailbox checked.', 'communitydesk' ), !! S.boot.mailbox.error );
+		} ),
+		'mailbox-disconnect': () => confirmBox( __( 'Disconnect mailbox', 'communitydesk' ), __( 'Emails are no longer added to tickets. Your tickets stay as they are.', 'communitydesk' ), async () => {
+			S.boot.mailbox = await api( '/mailbox', { method: 'DELETE' } );
+			renderMailbox();
+		} ),
 		'mcp-setup': () => run( mcpModal ),
 		'member-role': ( el ) => {
 			const a = agentById( el.dataset.id );
@@ -2418,6 +2649,13 @@
 				applyTeamPayload( await api( '/members/' + el.dataset.id, { method: 'POST', data: { auto_assign: el.checked } } ) );
 				toast( el.checked ? __( 'New tickets will be auto assigned to this member.', 'communitydesk' ) : __( 'Auto assign turned off.', 'communitydesk' ) );
 			} );
+		} else if ( 'mailbox-provider' === input ) {
+			mailboxProvider();
+		} else if ( 'mailbox-new' === input ) {
+			run( async () => {
+				S.boot.mailbox = await api( '/mailbox', { method: 'POST', data: { new_tickets: el.checked } } );
+				toast( __( 'Settings saved.', 'communitydesk' ) );
+			} );
 		} else if ( 'field-type' === input ) {
 			el.closest( 'tr' ).querySelector( '[name=options]' ).hidden = 'select' !== el.value;
 		}
@@ -2574,7 +2812,7 @@
 		if ( document.querySelector( '.cdesk-menu' ) || ( document.activeElement && document.activeElement.closest( '[data-region="details"], [data-region="head"]' ) ) ) {
 			return false;
 		}
-		S.boot.counts = data.counts;
+		setCounts( data.counts );
 		const events = data.events || [];
 		if ( events.length ) {
 			const e = events[ 0 ];
@@ -2653,6 +2891,9 @@
 			doAction( 'communitydesk.ready', S.boot, window.communitydesk );
 			route();
 			liveCheck();
+			if ( S.boot.mailbox && S.boot.mailbox.error ) {
+				toast( sprintf( __( 'The mailbox cannot be read: %s', 'communitydesk' ), S.boot.mailbox.error ), true );
+			}
 		} ).then( () => {
 			if ( ! S.boot ) {
 				app.innerHTML = `<div class="cdesk-empty">${ esc( __( 'The help desk could not be loaded.', 'communitydesk' ) ) }</div>`;

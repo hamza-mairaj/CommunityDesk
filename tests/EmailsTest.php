@@ -69,4 +69,12 @@ class EmailsTest extends TestCase {
 		);
 		$this->assertContains( '{order_id}', $this->listed( 'agent_reply' ) );
 	}
+
+	public function test_emails_have_a_plain_layout_without_boxes() {
+		$body = \CommunityDesk\Emails::templates()['agent_reply']['default']['body'];
+		$html = \CommunityDesk\Emails::layout( \CommunityDesk\Emails::render_body( $body, \CommunityDesk\Emails::sample_vars() ) );
+		$this->assertDoesNotMatchRegularExpression( '/border[^:]*:\s*\d+px|<hr/', $html );
+		// A line someone added to a template still shows.
+		$this->assertStringContainsString( 'border-top:1px', \CommunityDesk\Emails::layout( 'a<hr>b' ) );
+	}
 }

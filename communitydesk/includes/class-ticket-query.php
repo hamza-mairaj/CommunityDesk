@@ -129,7 +129,7 @@ class Ticket_Query {
 	 * @param string $view View.
 	 * @return int
 	 */
-	private static function count( $view ) {
+	public static function count( $view ) {
 		global $wpdb;
 		$table = Tickets::table();
 		return (int) $wpdb->get_var( "SELECT COUNT(*) FROM $table t WHERE " . implode( ' AND ', self::view_where( $view ) ) );

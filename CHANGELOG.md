@@ -2,6 +2,17 @@
 
 All notable changes to CommunityDesk. Versions follow [Semantic Versioning](https://semver.org).
 
+## 1.4.0
+
+* Email to ticket. Connect a mailbox over IMAP, and customers answer tickets by replying to the email.
+* New emails can open a ticket. This is optional.
+* Emails with a doubtful sender wait for approval by an agent.
+* Red number in the WordPress menu with the tickets that wait for you.
+* New ticket: find an existing WordPress user by name or email, or type the details yourself.
+* Emails have a cleaner design without boxes and borders.
+* Fixed: error messages at the bottom of the screen had no background and were hard to read.
+* `communitydesk_incoming_email` filter.
+
 ## 1.3.1
 
 * Replies and new tickets that an AI agent writes to a customer are drafts first. They are sent after you confirm the exact text.

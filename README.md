@@ -1,7 +1,7 @@
 # CommunityDesk: free open source help desk plugin for WordPress with AI agents MCP support
 
 [![WordPress.org plugin page](https://img.shields.io/badge/WordPress.org-plugin%20page-21759b?logo=wordpress&logoColor=white)](https://wordpress.org/plugins/communitydesk/)
-![Version 1.3.1](https://img.shields.io/badge/version-1.3.1-2563eb)
+![Version 1.4.0](https://img.shields.io/badge/version-1.4.0-2563eb)
 ![WordPress 6.0+](https://img.shields.io/badge/WordPress-6.0%2B-21759b)
 ![PHP 7.4+](https://img.shields.io/badge/PHP-7.4%2B-777bb4)
 ![License GPLv2 or later](https://img.shields.io/badge/license-GPLv2%2B-16a34a)
@@ -57,9 +57,21 @@ If you have been looking at hosted help desks such as Zendesk, Freshdesk or Help
 * Custom fields on the form, for example an order number or a plan, with required fields.
 * Shortcode options: `view="new"`, `view="tickets"` or `view="find"` to choose the first screen, and `nav="no"` to hide the tabs.
 
+### Email to ticket
+
+* Connect a mailbox, such as tickets@example.com, and customers answer by replying to the email, also known as email piping. Works with Zoho Mail, Gmail and any provider with IMAP and a password.
+* New emails can open a ticket. This is optional.
+* The older conversation is cut from the reply, and agents can still show it. Attachments follow the rules for customers.
+* A reply is added right away only when it carries a secret of the ticket and comes from someone on the ticket. Otherwise it waits until an agent approves it.
+* Out of office replies, newsletters and bounces are ignored.
+* The mailbox is only read. Nothing in it is changed or deleted.
+
+Setup for Zoho Mail, Gmail and others, and help with problems: [docs/email-to-ticket.md](docs/email-to-ticket.md).
+
 ### Ticket management
 
-* Open tickets for customers yourself, for example after a phone call, and send the first message as your reply.
+* Open tickets for customers yourself, for example after a phone call, and send the first message as your reply. Pick an existing WordPress user or type a name and email.
+* A red number in the WordPress menu shows how many tickets wait for you, on every admin page.
 * Ticket list with views: tickets to handle, my open tickets, every status, and the Archive, Spam and Trash folders.
 * Filters by agent, status, priority, team, tag, language, rating, attachments and dates. Save any combination with its sort order as a named view that the whole team can use.
 * Priority by user role, so tickets from VIP customers or members start higher, and a Priority first sort.
@@ -276,6 +288,7 @@ add_action( 'communitydesk_loaded', function () {
 | `communitydesk_requester_priority` | Priority of new tickets |
 | `communitydesk_email_definitions`, `communitydesk_email_placeholders`, `communitydesk_email_vars` | Email templates and their placeholders |
 | `communitydesk_email_html`, `communitydesk_email` | The final email, or cancel it |
+| `communitydesk_incoming_email` | Emails from the connected mailbox, or ignore them |
 | `communitydesk_portal_ticket_data` | Tickets created on the support page, with validation |
 | `communitydesk_portal_can_view`, `communitydesk_portal_statuses`, `communitydesk_portal_url` | Who sees a ticket on the support page, its tabs and links |
 | `communitydesk_ticket_query_args`, `communitydesk_ticket_query_where` | The admin ticket list query |
@@ -321,6 +334,7 @@ Force a brand for client sites with the `communitydesk_settings` and `communityd
 * Attachments get random file names, only allowed types are accepted, types that can hold scripts cannot be allowed for customers in the settings, and files are deleted with their ticket.
 * The private link of a ticket is only sent by email, and changes when the requester changes.
 * Logged in customers see the tickets of their account's email address. The plugin does not verify that address, so your site should, both at signup and when it changes.
+* The mailbox password is encrypted with the security keys of the site and never sent to the browser. The connection is always encrypted.
 * The public form has a hidden spam trap field.
 * Ticket pages tell search engines not to index them and send no referrer, so private links do not leak.
 
@@ -328,7 +342,8 @@ Found a security issue? Please report it privately through the repository's Secu
 
 ## Limitations
 
-* **Customers reply on the support page, not by email.** Replying to a notification email does not add to the ticket. This is on purpose: a reply on the page is tied to a private link or a logged in account, while the sender of an email is easy to fake.
+* **Email to ticket needs a mailbox with IMAP and a password.** Microsoft 365 only allows OAuth and is not supported yet.
+* **How fast emails arrive depends on your server.** The mailbox is checked every minute at best. Many servers run scheduled tasks every 5 minutes, or only when someone visits the site.
 * **No live chat.** CommunityDesk is a ticket system.
 * **AI agents connect with a token, not OAuth.** Connectors that require OAuth, such as custom connectors on claude.ai, cannot connect yet.
 * **Email goes out through WordPress.** Delivery depends on your host or SMTP plugin.

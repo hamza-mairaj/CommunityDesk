@@ -95,9 +95,12 @@ class Installer {
   body longtext NULL,
   attachments text NULL,
   ai_client varchar(100) NOT NULL DEFAULT '',
+  email_id varchar(32) NOT NULL DEFAULT '',
+  quoted longtext NULL,
   created_at datetime NOT NULL,
   PRIMARY KEY  (id),
-  KEY ticket_id (ticket_id)
+  KEY ticket_id (ticket_id),
+  KEY email_id (email_id)
 ) $charset;"
 		);
 

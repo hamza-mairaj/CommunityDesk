@@ -41,6 +41,7 @@ class Rest_Admin {
 
 		$this->route( '/bootstrap', 'GET', 'bootstrap', $agent );
 		$this->route( '/counts', 'GET', 'counts', $agent );
+		$this->route( '/users', 'GET', 'search_users', $agent );
 		$this->route( '/activity', 'GET', 'activity', $agent );
 		$this->route( '/tickets', 'GET', 'list_tickets', $agent );
 		$this->route( '/tickets', 'POST', 'create_ticket', $agent );
@@ -50,6 +51,8 @@ class Rest_Admin {
 		$this->route( '/tickets/(?P<id>\d+)', 'DELETE', 'delete_ticket', $agent, $id );
 		$this->route( '/tickets/(?P<id>\d+)/messages', 'POST', 'add_message', $agent, $id );
 		$this->route( '/tickets/(?P<id>\d+)/merge', 'POST', 'merge', $agent, $id );
+		$this->route( '/messages/(?P<id>\d+)/approve', 'POST', 'approve_email', $agent, $id );
+		$this->route( '/messages/(?P<id>\d+)', 'DELETE', 'discard_email', $agent, $id );
 		$this->route( '/views', 'POST', 'save_views', $agent );
 		$this->route( '/me', 'GET', 'my_settings', $agent );
 		$this->route( '/me', 'POST', 'save_my_settings', $agent );
@@ -62,6 +65,10 @@ class Rest_Admin {
 		$this->route( '/canned', 'POST', 'save_canned', $admin );
 		$this->route( '/custom-fields', 'POST', 'save_custom_fields', $admin );
 		$this->route( '/settings', 'POST', 'save_settings', $admin );
+		$this->route( '/mailbox', 'GET', 'mailbox', $admin );
+		$this->route( '/mailbox', 'POST', 'save_mailbox', $admin );
+		$this->route( '/mailbox', 'DELETE', 'disconnect_mailbox', $admin );
+		$this->route( '/mailbox/check', 'POST', 'check_mailbox', $admin );
 		$this->route( '/teams', 'POST', 'save_teams', $admin );
 		$this->route( '/members', 'GET', 'members', $admin );
 		$this->route( '/members', 'POST', 'add_member', $admin );
@@ -160,6 +167,7 @@ class Rest_Admin {
 			$data['portal_url']   = Settings::get()['portal_page'] ? get_permalink( Settings::get()['portal_page'] ) : '';
 			$data['placeholders'] = Emails::placeholders();
 			$data['roles']        = Settings::roles();
+			$data['mailbox']      = Mailbox::summary();
 			$data['pages']        = array_map(
 				function ( $page ) {
 					return array(
@@ -187,6 +195,37 @@ class Rest_Admin {
 	 */
 	public function counts() {
 		return rest_ensure_response( Ticket_Query::counts() );
+	}
+
+	/**
+	 * Find WordPress users for the requester of a new ticket. Needs two letters and returns
+	 * few users with only their name and email, so it does not hand out the whole user list.
+	 *
+	 * @param \WP_REST_Request $request Request with search.
+	 * @return \WP_REST_Response
+	 */
+	public function search_users( $request ) {
+		$search = trim( sanitize_text_field( (string) $request->get_param( 'search' ) ), " *\t" );
+		$users  = mb_strlen( $search ) < 2 ? array() : get_users(
+			array(
+				'search'         => '*' . $search . '*',
+				'search_columns' => array( 'user_login', 'user_email', 'display_name' ),
+				'orderby'        => 'display_name',
+				'number'         => 8,
+				'fields'         => array( 'display_name', 'user_email' ),
+			)
+		);
+		return rest_ensure_response(
+			array_map(
+				function ( $user ) {
+					return array(
+						'name'  => $user->display_name,
+						'email' => $user->user_email,
+					);
+				},
+				$users
+			)
+		);
 	}
 
 	/**
@@ -382,6 +421,36 @@ class Rest_Admin {
 	}
 
 	/**
+	 * Accept an email that waits for approval.
+	 *
+	 * @param \WP_REST_Request $request Request.
+	 * @return \WP_REST_Response|\WP_Error
+	 */
+	public function approve_email( $request ) {
+		return $this->after_email( Tickets::approve_email( (int) $request['id'] ) );
+	}
+
+	/**
+	 * Delete an email that waits for approval.
+	 *
+	 * @param \WP_REST_Request $request Request.
+	 * @return \WP_REST_Response|\WP_Error
+	 */
+	public function discard_email( $request ) {
+		return $this->after_email( Tickets::discard_email( (int) $request['id'] ) );
+	}
+
+	/**
+	 * The ticket after an email was approved or deleted.
+	 *
+	 * @param object|\WP_Error $ticket Ticket row.
+	 * @return \WP_REST_Response|\WP_Error
+	 */
+	private function after_email( $ticket ) {
+		return is_wp_error( $ticket ) ? $ticket : $this->get_ticket( array( 'id' => $ticket->id ) );
+	}
+
+	/**
 	 * Merge this ticket into another.
 	 *
 	 * @param \WP_REST_Request $request Request.
@@ -487,6 +556,54 @@ class Rest_Admin {
 	public function save_settings( $request ) {
 		Settings::update( Settings::sanitize_settings( $request->get_param( 'settings' ) ) );
 		return rest_ensure_response( Settings::get() );
+	}
+
+	/**
+	 * The connected mailbox, without its password.
+	 *
+	 * @return \WP_REST_Response
+	 */
+	public function mailbox() {
+		return rest_ensure_response( Mailbox::summary() );
+	}
+
+	/**
+	 * Connect a mailbox. Without an address, only the password or new_tickets changes.
+	 *
+	 * @param \WP_REST_Request $request Request.
+	 * @return \WP_REST_Response|\WP_Error
+	 */
+	public function save_mailbox( $request ) {
+		if ( null === $request->get_param( 'address' ) && null !== $request->get_param( 'password' ) ) {
+			$result = Mailbox::set_password( (string) $request->get_param( 'password' ) );
+			return is_wp_error( $result ) ? $result : $this->mailbox();
+		}
+		if ( null === $request->get_param( 'address' ) ) {
+			Mailbox::set_new_tickets( (bool) $request->get_param( 'new_tickets' ) );
+			return $this->mailbox();
+		}
+		$result = Mailbox::connect( (array) $request->get_json_params() );
+		return is_wp_error( $result ) ? $result : $this->mailbox();
+	}
+
+	/**
+	 * Disconnect the mailbox.
+	 *
+	 * @return \WP_REST_Response
+	 */
+	public function disconnect_mailbox() {
+		Mailbox::disconnect();
+		return $this->mailbox();
+	}
+
+	/**
+	 * Check the mailbox now. An error is part of the answer.
+	 *
+	 * @return \WP_REST_Response
+	 */
+	public function check_mailbox() {
+		Mailbox::check( true );
+		return $this->mailbox();
 	}
 
 	/**

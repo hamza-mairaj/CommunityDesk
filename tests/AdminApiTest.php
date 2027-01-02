@@ -57,4 +57,33 @@ class AdminApiTest extends TestCase {
 			$this->assertSame( 'pending', Tickets::get( $id )->status );
 		}
 	}
+
+	public function test_agents_find_users_for_a_new_ticket() {
+		for ( $i = 1; $i <= 10; $i++ ) {
+			self::factory()->user->create( array( 'display_name' => "Findme $i", 'user_email' => "findme$i@example.com" ) );
+		}
+		$search = function ( $text ) {
+			return $this->api( 'GET', '/users', array( 'search' => $text ) );
+		};
+		$this->assertSame( 401, $search( 'findme' )->get_status() );
+		wp_set_current_user( self::factory()->user->create() );
+		$this->assertSame( 403, $search( 'findme' )->get_status() );
+
+		wp_set_current_user( $this->member() );
+		$this->assertSame( array( array( 'name' => 'Findme 7', 'email' => 'findme7@example.com' ) ), $search( 'dme7@exam' )->get_data() );
+		$this->assertSame( 'Findme 1', $search( 'FINDME 1' )->get_data()[0]['name'] );
+		$this->assertCount( 8, $search( 'findme' )->get_data(), 'Never the whole list.' );
+		foreach ( array( '', 'f', '*', '***', ' * ' ) as $text ) {
+			$this->assertSame( array(), $search( $text )->get_data() );
+		}
+	}
+
+	public function test_ai_agents_cannot_search_users() {
+		$token = $this->mcp_token();
+		$call  = function ( $path ) use ( $token ) {
+			return wp_json_encode( $this->mcp_tool( $token, 'api_request', array( 'method' => 'GET', 'path' => $path, 'params' => array( 'search' => 'example' ) ) ) );
+		};
+		$this->assertStringContainsString( 'handle', $call( '/counts' ), 'The tool itself works.' );
+		$this->assertStringContainsString( '"isError":true', $call( '/users' ) );
+	}
 }

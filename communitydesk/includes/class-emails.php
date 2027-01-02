@@ -33,7 +33,9 @@ class Emails {
 				'description' => __( 'Sent to the requester and CC people when an agent replies.', 'communitydesk' ),
 				'recipient'   => 'customer',
 				'subject'     => __( 'Re: [{ticket_id}] {ticket_subject}', 'communitydesk' ),
-				'body'        => __( '{message}<hr><p style="color:#6b7280;font-size:13px">To reply, open your ticket here: <a href="{ticket_url}">View ticket {ticket_id}</a></p>', 'communitydesk' ),
+				'body'        => Mailbox::connected()
+					? __( '{message}<p style="margin-top:24px;color:#6b7280;font-size:13px">Reply to this email or open your ticket here: <a href="{ticket_url}">View ticket {ticket_id}</a></p>', 'communitydesk' )
+					: __( '{message}<p style="margin-top:24px;color:#6b7280;font-size:13px">To reply, open your ticket here: <a href="{ticket_url}">View ticket {ticket_id}</a></p>', 'communitydesk' ),
 			),
 			'ticket_solved'        => array(
 				'label'       => __( 'Ticket solved', 'communitydesk' ),
@@ -206,7 +208,7 @@ class Emails {
 			$to = array_merge( $to, is_array( $cc ) ? $cc : array() );
 		}
 		$vars = self::vars( $ticket, $extra );
-		$sent = self::send( $to, $template, $vars, $extra['attachments'] ?? array() );
+		$sent = self::send( $to, $template, $vars, $extra['attachments'] ?? array(), $ticket );
 
 		// Automated messages are shown in the ticket history, like a rule firing.
 		if ( 'agent_reply' !== $key ) {
@@ -402,13 +404,19 @@ class Emails {
 		$logo     = Branding::logo_url();
 		$footer   = '' !== $settings['email_footer'] ? $settings['email_footer'] : $settings['brand_name'];
 		$header   = $logo
-			? '<div style="max-width:600px;margin:0 auto 16px;text-align:center"><img src="' . esc_url( $logo ) . '" alt="' . esc_attr( $settings['brand_name'] ) . '" style="max-height:48px;max-width:220px;border:0"></div>'
+			? '<p style="margin:0 0 24px"><img src="' . esc_url( $logo ) . '" alt="' . esc_attr( $settings['brand_name'] ) . '" style="max-height:40px;max-width:200px;border:0"></p>'
 			: '';
-		$html     = '<!DOCTYPE html><html><body style="margin:0;padding:24px;background:#f4f5f7;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#111827;font-size:15px;line-height:1.6">'
+		$content  = str_replace(
+			array( '<a ', '<hr>', '<hr />' ),
+			array( '<a style="color:' . esc_attr( $accent ) . '" ', '<hr style="border:0;border-top:1px solid #eeeeee;margin:24px 0">', '<hr style="border:0;border-top:1px solid #eeeeee;margin:24px 0">' ),
+			$content
+		);
+		// Plain on purpose, like an email written by a person. No box and no borders.
+		$html = '<!DOCTYPE html><html><body style="margin:0;padding:24px 16px;background:#ffffff;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#1f2937;font-size:15px;line-height:1.6">'
+			. '<div style="max-width:600px">'
 			. $header
-			. '<div style="max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #e5e7eb;border-top:3px solid ' . esc_attr( $accent ) . ';border-radius:10px;padding:28px">'
-			. str_replace( '<a ', '<a style="color:' . esc_attr( $accent ) . '" ', $content )
-			. '</div><p style="max-width:600px;margin:16px auto 0;text-align:center;color:#9ca3af;font-size:12px">' . nl2br( esc_html( $footer ) ) . '</p></body></html>';
+			. $content
+			. '<p style="margin:32px 0 0;color:#6b7280;font-size:12px">' . nl2br( esc_html( $footer ) ) . '</p></div></body></html>';
 
 		/**
 		 * Filters the full HTML of every email. Use it to replace the layout with your own design.
@@ -426,9 +434,10 @@ class Emails {
 	 * @param array $template    Template.
 	 * @param array $vars        Values.
 	 * @param array $attachments Attachments shown as links.
+	 * @param object|null $ticket Ticket the customer can answer by email.
 	 * @return bool
 	 */
-	public static function send( $to, $template, $vars, $attachments = array() ) {
+	public static function send( $to, $template, $vars, $attachments = array(), $ticket = null ) {
 		$body = self::render_body( $template['body'], $vars );
 		if ( $attachments ) {
 			$links = '';
@@ -442,6 +451,20 @@ class Emails {
 		$headers  = array( 'Content-Type: text/html; charset=UTF-8' );
 		if ( is_email( $from ) ) {
 			$headers[] = sprintf( 'From: %s <%s>', str_replace( array( '<', '>', '"', "\r", "\n" ), '', $settings['from_name'] ), $from );
+		}
+		$key = $template['key'] ?? '';
+		if ( 'agent_reply' !== $key ) {
+			// Stops out of office replies to emails nobody wrote.
+			$headers[] = 'Auto-Submitted: auto-generated';
+			$headers[] = 'X-Auto-Response-Suppress: All';
+		}
+		$email_id = '';
+		if ( $ticket && Mailbox::connected() ) {
+			$body      = self::reply_line() . $body;
+			$headers[] = 'Reply-To: ' . Mailbox::address();
+			// Both ids end up in the headers of the reply. A mail service may replace the first one.
+			$email_id  = Mailbox::thread_id( $ticket, strtolower( wp_generate_password( 12, false ) ) );
+			$headers[] = 'References: ' . Mailbox::thread_id( $ticket );
 		}
 		$to = array_values( array_unique( array_filter( array_map( 'sanitize_email', $to ), 'is_email' ) ) );
 		if ( ! $to ) {
@@ -469,7 +492,14 @@ class Emails {
 		if ( ! $email ) {
 			return false;
 		}
+		$set_id = function ( $mailer ) use ( $email_id ) {
+			if ( $email_id ) {
+				$mailer->MessageID = $email_id; // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- Name from PHPMailer.
+			}
+		};
+		add_action( 'phpmailer_init', $set_id );
 		$sent = wp_mail( $email['to'], $email['subject'], $email['html'], $email['headers'] );
+		remove_action( 'phpmailer_init', $set_id );
 
 		/**
 		 * Fires after an email is handed to wp_mail.
@@ -480,6 +510,16 @@ class Emails {
 		 */
 		do_action( 'communitydesk_email_sent', $sent, $email, $template );
 		return $sent;
+	}
+
+	/**
+	 * Line above an email that can be answered. The text below it is cut from replies,
+	 * Mail_Parser::split_reply() finds it by the ## at both ends.
+	 *
+	 * @return string
+	 */
+	private static function reply_line() {
+		return '<p style="margin-top:0;color:#9ca3af;font-size:12px">## ' . esc_html__( 'Write above this line to reply by email', 'communitydesk' ) . ' ##</p>';
 	}
 
 	/**

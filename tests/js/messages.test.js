@@ -20,3 +20,11 @@ test( 'regression: HTML inside a message cannot run app actions', async ( t ) =>
 	await app.click( '.cdesk-tools [data-folder="trash"]' );
 	assert.deepEqual( app.requests.find( ( r ) => 'POST' === r.method ).data, { folder: 'trash' } );
 } );
+
+// Error messages had no background. They are outside of .cdesk, where the color variables are set. Fixed in 1.4.0.
+test( 'regression: messages at the bottom of the screen do not depend on colors from .cdesk', () => {
+	const css = require( 'node:fs' ).readFileSync( require( 'node:path' ).join( __dirname, '../../communitydesk/assets/css/admin.css' ), 'utf8' );
+	const rules = css.match( /^\.cdesk-toast[^{]*\{[^}]*\}/gm );
+	assert.ok( rules.length >= 2 );
+	rules.forEach( ( rule ) => assert.doesNotMatch( rule, /var\(/ ) );
+} );

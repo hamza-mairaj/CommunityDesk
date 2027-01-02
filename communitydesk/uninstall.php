@@ -18,7 +18,7 @@ $wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}cdesk_messages" );
 $wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}cdesk_tickets" );
 // phpcs:enable
 
-foreach ( array( 'cdesk_settings', 'cdesk_views', 'cdesk_canned', 'cdesk_teams', 'cdesk_custom_fields', 'cdesk_email_templates', 'cdesk_db_version' ) as $cdesk_option ) {
+foreach ( array( 'cdesk_settings', 'cdesk_views', 'cdesk_canned', 'cdesk_teams', 'cdesk_custom_fields', 'cdesk_email_templates', 'cdesk_db_version', 'cdesk_mailbox', 'cdesk_mailbox_state', 'cdesk_mailbox_lock' ) as $cdesk_option ) {
 	delete_option( $cdesk_option );
 }
 
@@ -31,6 +31,7 @@ delete_metadata( 'user', 0, 'cdesk_mcp', '', true );
 delete_metadata( 'user', 0, 'cdesk_signature', '', true );
 delete_metadata( 'user', 0, 'cdesk_public_name', '', true );
 delete_option( 'cdesk_auto_assign_last' );
+wp_clear_scheduled_hook( 'cdesk_check_mailbox' );
 // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 $wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE '\_transient\_cdesk\_rl\_%' OR option_name LIKE '\_transient\_timeout\_cdesk\_rl\_%'" );
 

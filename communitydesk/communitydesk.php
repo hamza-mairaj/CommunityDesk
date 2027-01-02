@@ -3,7 +3,7 @@
  * Plugin Name:       CommunityDesk: Help Desk and Support Ticket System with AI Agents MCP Support
  * Plugin URI:        https://github.com/hamza-mairaj/CommunityDesk
  * Description:       Free help desk and support ticket system for WordPress. Answer tickets in wp-admin or from your AI agent over MCP.
- * Version:           1.3.1
+ * Version:           1.4.0
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            Hamza
@@ -16,8 +16,8 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'CDESK_VERSION', '1.3.1' );
-define( 'CDESK_DB_VERSION', '3' );
+define( 'CDESK_VERSION', '1.4.0' );
+define( 'CDESK_DB_VERSION', '4' );
 define( 'CDESK_FILE', __FILE__ );
 define( 'CDESK_DIR', plugin_dir_path( __FILE__ ) );
 define( 'CDESK_URL', plugin_dir_url( __FILE__ ) );
@@ -42,5 +42,6 @@ spl_autoload_register(
 require_once CDESK_DIR . 'includes/functions.php';
 
 register_activation_hook( __FILE__, array( 'CommunityDesk\\Installer', 'activate' ) );
+register_deactivation_hook( __FILE__, array( 'CommunityDesk\\Mailbox', 'unschedule' ) );
 
 add_action( 'plugins_loaded', array( 'CommunityDesk\\Plugin', 'instance' ) );

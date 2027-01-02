@@ -257,6 +257,7 @@ class Settings {
 		return apply_filters( 'communitydesk_sources', array(
 			'portal' => __( 'Support portal', 'communitydesk' ),
 			'admin'  => __( 'Created by agent', 'communitydesk' ),
+			'email'  => __( 'Email', 'communitydesk' ),
 		) );
 	}
 

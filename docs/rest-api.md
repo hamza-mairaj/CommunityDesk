@@ -149,6 +149,10 @@ Uploads files sent as `attachments[]` and returns `[ { "name", "url", "size" } ]
 
 Ticket counts for every sidebar view.
 
+### `GET /users` (agent)
+
+Finds WordPress users for the requester of a new ticket. `search` needs at least two letters and looks in user name, display name and email. Returns up to 8 users as `[ { "name", "email" } ]`. Not available to AI agents.
+
 ### `GET /bootstrap` (agent)
 
 Everything the admin app needs at start: current member, agents, teams, views, statuses, priorities, counts and branding. Admins also get settings. Extend it with `communitydesk_admin_bootstrap`.
@@ -200,6 +204,19 @@ Each message has `id`, `type` (`customer`, `agent`, `note`, `auto` or `event`), 
 | `POST /emails/{key}/test` | `subject`, `body`. Sends a test to the current user |
 
 ---
+
+### Email to ticket
+
+| Route | Who | |
+| --- | --- | --- |
+| `GET /mailbox` | Admin | The connected mailbox, its last check and error. Never the password |
+| `POST /mailbox` | Admin | `provider` (`zoho_pro`, `zoho`, `gmail`, `custom`), `host` for custom, `address`, `username`, `password`, `new_tickets`. Tests the mailbox and saves it when it works. Send only `new_tickets` or only `password` to change that |
+| `POST /mailbox/check` | Admin | Checks for new emails now |
+| `DELETE /mailbox` | Admin | Disconnects the mailbox and forgets the password |
+| `POST /messages/{id}/approve` | Agent | Adds an email that waits for approval to its ticket. Returns the ticket |
+| `DELETE /messages/{id}` | Agent | Deletes an email that waits for approval. Other messages cannot be deleted |
+
+Messages have `via_email` (true when received by email) and `quoted` (the older conversation that was cut from the reply). An email that waits for approval has the type `held`. These routes are not available to AI agents.
 
 ## Public routes
 

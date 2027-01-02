@@ -228,7 +228,7 @@ function communitydesk_send_template( $key, $ticket, $to = array(), $vars = arra
 		return false;
 	}
 	$to = $to ? (array) $to : array( $row->requester_email );
-	return Emails::send( $to, $template, array_merge( Emails::vars( $row ), $vars ) );
+	return Emails::send( $to, $template, array_merge( Emails::vars( $row ), $vars ), array(), 'customer' === $template['recipient'] ? $row : null );
 }
 
 /**
